@@ -94,8 +94,12 @@ export const UKURAN = {
     kedalamanRak: 0.35,
   },
   papanTulis: {
-    lebar: 2.4,
-    tinggi: 1.2,
-    tinggiDariLantai: 0.9,
+    lebar: 3.3,             // lebar total (2 lembar kaca) — perkiraan dari foto IMG_3847
+    tinggi: 1.0,
+    tinggiDariLantai: 0.95, // tepi bawah kaca dari lantai (sejajar bawah TV)
+    jumlahPanel: 2,         // kaca terdiri dari 2 lembar, ada sambungan di tengah
+    tebalKaca: 0.008,
+    jarakDinding: 0.015,    // celah antara kaca & dinding (baut penyangga)
+    kedalamanTatakan: 0.06, // tatakan spidol di bawah kaca
   },
 };
