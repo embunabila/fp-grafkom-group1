@@ -1,60 +1,67 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
+// ============================================================
+// 🚀 MAIN.JS — PEMILIK: NAYLA
+// ------------------------------------------------------------
+// File ini HANYA memasang semua bagian. Tidak ada barang yang dibuat di sini.
+//
+//   ruangan      → Nayla      (ruangan/)
+//   tata letak   → Nayla      (tataLetak/)
+//   meja, klik   → Nuha       (meja/, interaksi/)
+//   kursi, kamera→ Della      (kursi/)
+//   elektronik,UI→ Embun      (elektronik/)
+// ============================================================
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+import * as THREE from 'three';
 
-<div class="ticks"></div>
+import { buatRuangan } from './ruangan/ruangan.js';
+import { susunKelas } from './tataLetak/susunKelas.js';
+import { buatCahayaJendela } from './meja/cahayaJendela.js';
+import { buatCahayaDasar } from './kursi/cahayaDasar.js';
+import { buatKamera } from './kursi/kamera.js';
+import { setupKlik } from './interaksi/klik.js';
+import { buatUI } from './elektronik/ui.js';
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+// ---------- 1. Renderer & scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202024);
 
-setupCounter(document.querySelector('#counter'))
+// ---------- 2. Ruangan & semua barang ----------
+scene.add(buatRuangan());
+const kelas = susunKelas();
+scene.add(kelas);
+
+// ---------- 3. Cahaya ----------
+const cahayaDasar = buatCahayaDasar();
+scene.add(cahayaDasar);
+const cahayaJendela = buatCahayaJendela();
+scene.add(cahayaJendela);
+
+// ---------- 4. Kamera & interaksi ----------
+const { camera, controls } = buatKamera(renderer);
+setupKlik(camera, scene, renderer.domElement);
+
+buatUI({
+  onLampu: (nyala) => kelas.userData.lampu.forEach((l) => l.userData.setNyala(nyala)),
+  onMalam: (malam) => {
+    cahayaDasar.userData.setMalam(malam);
+    cahayaJendela.userData.setMalam(malam);
+  },
+});
+
+// ---------- 5. Loop render ----------
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();

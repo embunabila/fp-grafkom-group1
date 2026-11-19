@@ -1,6 +1,6 @@
 {
   "name": "fp-grafkom-group1",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,10 +8,10 @@
     "build": "vite build",
     "preview": "vite preview"
   },
-  "devDependencies": {
-    "vite": "^8.3.6"
-  },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
   }
 }
