@@ -77,10 +77,21 @@ export const UKURAN = {
 
   // ---------- Embun ----------
   tv: {
-    lebar: 1.45,
-    tinggi: 0.85,
+    lebar: 1.92,            // perkiraan TV ±86 inci
+    tinggi: 1.1,
     tebal: 0.06,
-    tinggiTengahLayar: 1.6, // tinggi tengah layar dari lantai
+    tinggiTengahLayar: 1.5, // tinggi tengah layar dari lantai
+  },
+  standTV: {
+    lebarAlas: 0.95,        // alas hitam beroda (kiri → kanan)
+    kedalamanAlas: 0.6,     // alas (depan → belakang)
+    tebalAlas: 0.04,
+    tinggiRoda: 0.07,       // dari lantai ke bawah alas
+    jarakTiang: 0.6,        // jarak antar 2 tiang tegak (tengah ke tengah)
+    tebalTiang: 0.05,       // tiang besi kotak
+    tinggiRak: 0.55,        // tinggi permukaan rak dari lantai
+    lebarRak: 0.7,
+    kedalamanRak: 0.35,
   },
   papanTulis: {
     lebar: 2.4,
