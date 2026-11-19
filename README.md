@@ -3,6 +3,11 @@
 
 > Dokumen ini adalah **pegangan utama kelompok**. Baca sekali dari atas sampai bawah, lalu langsung lompat ke **bagian kamu sendiri** (Nayla / Nuha / Della / Embun) setiap kali mau kerja.
 
+> 📌 **STATUS SEKARANG:** Repo `fp-grafkom-group1` & **kerangka proyek sudah jadi**.
+> - Semua file di struktur folder **sudah ada** dan programnya **sudah bisa dijalankan** (`npm run dev`).
+> - Semua barang masih **versi kotak sederhana**, dan angka di `ukuran.js` masih **perkiraan dari foto**.
+> - Tugas kalian: **lanjutkan file milik sendiri** (jangan bikin file baru dari nol). Daftar TODO ada di **bagian atas setiap file**.
+
 ---
 
 ## 📑 Daftar Isi
@@ -173,12 +178,15 @@ Dengan begini **semua orang mencoba semua kriteria penilaian.**
 ## 6. 📁 Struktur Folder di GitHub
 
 ```
-fp-grafkom/
+fp-grafkom-group1/
 │
 ├── index.html                    ← halaman utama (Nayla)
 ├── package.json                  ← daftar library: three.js & Vite (Nayla)
+├── package-lock.json             ← versi library yang persis (otomatis, ikut diupload)
 ├── vite.config.js                ← pengaturan Vite (Nayla)
+├── .gitignore                    ← daftar yang TIDAK diupload (node_modules, dist)
 ├── README.md                     ← panduan ini
+├── node_modules/                 ← library hasil npm install (TIDAK diupload ke GitHub)
 │
 ├── src/                          ← SEMUA KODE ADA DI SINI
 │   │
@@ -231,6 +239,8 @@ fp-grafkom/
         └── tv.mp4                ← 📺 Embun
 ```
 
+> 💡 Di setiap folder `public/...` ada file kosong **`.gitkeep`**. Gunanya supaya folder kosong tetap muncul di GitHub. Boleh dihapus kalau folder itu sudah berisi gambar.
+
 ### Ringkasan: siapa pegang apa
 
 | Folder / File | Pemilik | Isinya |
@@ -251,24 +261,35 @@ fp-grafkom/
 
 ### Aturan 1 — Satuan & arah
 - **1 unit = 1 meter.** Tinggi meja 75 cm → tulis `0.75`.
-- **Sumbu Y = ke atas.** Lantai di `y = 0`.
-- **Titik nol (0, 0, 0)** = pojok kiri depan kelas (dekat papan tulis). *(Sepakati ulang saat mengukur.)*
+- **Titik nol (0, 0, 0)** = pojok **kiri depan** kelas (dekat papan tulis), di lantai.
+- **Sumbu X = ke kanan** (lebar kelas).
+- **Sumbu Y = ke atas.** Lantai area depan di `y = 0`.
+- **Sumbu Z = ke belakang** (dari papan tulis menuju belakang kelas).
+
+```
+   (dilihat dari atas)
+   papan tulis
+   ●──────────▶ X (kanan)
+   │  area depan (datar)
+   │  undakan 1
+   │  undakan 2   ← makin ke belakang makin tinggi
+   ▼  ...
+   Z (belakang)
+```
 
 ### Aturan 2 — Semua ukuran diambil dari `ukuran.js`
-Jangan menulis angka ukuran sendiri di file masing-masing. Ambil dari sini:
+Jangan menulis angka ukuran sendiri di file masing-masing. Ambil dari `src/shared/ukuran.js`:
 
 ```js
-// src/shared/ukuran.js
-export const UKURAN = {
-  ruangan:   { panjang: 0, lebar: 0, tinggiPlafon: 0 },
-  undakan:   { jumlah: 0, tinggi: 0, kedalaman: 0 },
-  mejaPutih: { panjang: 0, kedalaman: 0, tinggi: 0, jumlahKursi: 0 },
-  mejaDosen: { panjang: 0, kedalaman: 0, tinggi: 0 },
-  kursi:     { tinggiDudukan: 0, tinggiSandaran: 0, lebar: 0, jarak: 0 },
-  tv:        { lebar: 0, tinggi: 0, tinggiStand: 0 },
-  // ... diisi setelah mengukur
-};
+import { UKURAN } from '../shared/ukuran.js';
+
+const tinggi = UKURAN.kursi.tinggiDudukan;   // ✅ ambil dari ukuran.js
+const tinggi = 0.45;                         // ❌ jangan tulis angka sendiri
 ```
+
+> ⚠️ Angka di `ukuran.js` sekarang masih **PERKIRAAN dari foto**. Setelah mengukur bareng, **ganti dengan angka asli**. Karena semua file mengambil dari sini, kelasnya otomatis ikut menyesuaikan.
+>
+> Kalau butuh ukuran baru yang belum ada (misalnya tinggi gagang pintu), **tambahkan di `ukuran.js`** di bagian namamu, lalu kabari grup.
 
 ### Aturan 3 — Setiap file barang = satu fungsi yang mengembalikan SATU barang
 
@@ -276,17 +297,32 @@ export const UKURAN = {
 // src/kursi/kursiBesi.js  (contoh milik Della)
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
-import { buatMaterial } from '../shared/materials.js';
+import { buatMaterial, WARNA } from '../shared/materials.js';
+import { box, pipa } from '../shared/helpers.js';
 
 export function buatKursiBesi() {
   const kursi = new THREE.Group();
-  const jok = buatMaterial('/textures/kursi/jok.jpg');
+  const jok = buatMaterial({ warna: WARNA.jok });
 
-  // ... susun dudukan, sandaran, kaki pakai angka dari UKURAN
+  // box(lebar, tinggi, kedalaman, material, x, y, z)  ← x,y,z = posisi TENGAH kotak
+  kursi.add(box(0.45, 0.05, 0.45, jok, 0, UKURAN.kursi.tinggiDudukan, 0));
+  // ... sandaran, kaki (pipa) ...
 
   return kursi;   // ← hanya 1 kursi
 }
 ```
+
+### Fungsi bantu yang sudah tersedia (di `src/shared/`)
+
+| Fungsi | Gunanya | Contoh |
+|---|---|---|
+| `box(l, t, p, mat, x, y, z)` | Bikin kotak | `box(1, 0.05, 0.6, kayu, 0, 0.75, 0)` |
+| `pipa(r, tinggi, mat, x, y, z)` | Bikin tabung tegak (kaki, tiang) | `pipa(0.02, 0.7, besi, 0.4, 0.35, 0)` |
+| `buatMaterial({ warna, roughness, metalness })` | Bikin material | `buatMaterial({ warna: WARNA.kayu })` |
+| `muatTekstur(path, ulangX, ulangY)` | Muat gambar tekstur | `kayu.map = muatTekstur('/textures/meja/kayu.jpg')` |
+| `WARNA.kayu`, `WARNA.besi`, dll. | Warna dasar bersama | |
+
+> 💡 Saat memasang tekstur, ganti juga warnanya jadi putih (`material.color.set(0xffffff)`), supaya warna foto tidak tercampur warna lama.
 
 ### Aturan 4 — Titik pusat barang ada di LANTAI, di tengah bawah barang
 Supaya Nayla tinggal menaruh di koordinat lantai tanpa menebak-nebak.
@@ -300,6 +336,29 @@ Supaya Nayla tinggal menaruh di koordinat lantai tanpa menebak-nebak.
         ↑
    titik pusat (0, 0, 0) barang
 ```
+
+### Arah hadap setiap barang (sudah dipakai di kerangka)
+
+Setiap barang dibuat menghadap arah tertentu. Nayla yang memutarnya di `susunKelas.js` kalau perlu (`rotation.y`).
+
+| Barang | Menghadap | Artinya |
+|---|---|---|
+| Kursi (besi, oranye, kantor) | **−Z** (ke papan tulis) | Sandaran ada di sisi +Z |
+| Meja putih & meja cokelat | Panel depan di **−Z** | Orang duduk di sisi +Z |
+| Meja dosen | Panel depan di **+Z** | Ke arah mahasiswa |
+| TV, papan tulis, pintu, jendela, AC | Muka di **+Z** | Lalu diputar sesuai dinding tempatnya |
+
+### Pengecualian titik pusat
+
+Beberapa barang **tidak berdiri di lantai**, jadi titik pusatnya beda:
+
+| Barang | Titik pusat |
+|---|---|
+| Lampu plafon | Di **permukaan plafon** (lampu menggantung ke bawah) |
+| AC | Di **belakang-bawah AC** (bagian yang menempel ke dinding) |
+| Pintu | Di **engsel** (pojok bawah sisi kiri), supaya berputar di engselnya |
+| Monitor | Di **permukaan meja** (bawah kaki monitor) |
+| Jendela | Di **ambang bawah** jendela |
 
 ### Aturan 5 — Nama fungsi & titik pusat JANGAN diganti di tengah jalan
 Selama nama fungsi (`buatKursiBesi`) dan titik pusatnya tetap, kamu bebas memperbaiki isi barangmu kapan saja tanpa merusak susunan Nayla.
@@ -321,17 +380,60 @@ pintu.userData.onClick = () => {
 
 Sistem klik (`interaksi/klik.js` milik Nuha) yang akan memanggilnya.
 
+> ⚠️ **PENTING — `onClick` HILANG saat barang di-`clone()`!**
+> three.js tidak ikut menyalin fungsi di `userData` saat `clone()`. Jadi untuk barang yang **diperbanyak** (kursi, meja), `onClick` harus dipasang **setelah** clone.
+>
+> Caranya: pemilik barang membuat fungsi pemasang interaksi, lalu Nayla memanggilnya di `susunKelas.js` untuk setiap salinan. Contoh yang sudah ada di kerangka:
+>
+> ```js
+> // kursiBesi.js (Della)
+> export function aktifkanGeserKursi(kursi) {
+>   kursi.userData.onClick = () => { /* geser kursi */ };
+> }
+>
+> // susunKelas.js (Nayla)
+> const kursi = contohKursi.clone();
+> kursi.position.set(x, y, z);
+> aktifkanGeserKursi(kursi);   // ← dipasang SETELAH clone
+> ```
+>
+> Barang yang jumlahnya sedikit dan punya interaksi (TV, pintu, lampu) **dibuat ulang** dengan memanggil fungsinya lagi, bukan di-clone.
+
 ### Aturan 8 — Lampu dites di scene gabungan
 Kalau semua lampu menyala bersamaan, kelas bisa jadi **terlalu terang**. Selalu cek lampumu di program gabungan, bukan cuma di filemu sendiri.
 
 ### Aturan 9 — Hanya ubah folder sendiri
 Mau mengubah `shared/`, `main.js`, atau folder orang lain? **Bilang dulu di grup.**
 
+### Aturan 10 — Tombol UI menyambung lewat `main.js`
+Tombol di panel UI (Embun) **tidak mengubah lampu secara langsung**. Pemilik lampu menyediakan fungsi pengatur di `userData`, lalu `main.js` (Nayla) yang menyambungkannya ke tombol.
+
+| Fungsi pengatur | Pemilik | Gunanya |
+|---|---|---|
+| `lampu.userData.setNyala(true/false)` | Nayla (`lampuPlafon.js`) | Nyalakan / matikan satu downlight |
+| `cahayaDasar.userData.setMalam(true/false)` | Della (`cahayaDasar.js`) | Cahaya dasar mode siang / malam |
+| `cahayaJendela.userData.setMalam(true/false)` | Nuha (`cahayaJendela.js`) | Matahari menyala / mati |
+
+```js
+// main.js (sudah ada di kerangka)
+buatUI({
+  onLampu: (nyala) => kelas.userData.lampu.forEach((l) => l.userData.setNyala(nyala)),
+  onMalam: (malam) => {
+    cahayaDasar.userData.setMalam(malam);
+    cahayaJendela.userData.setMalam(malam);
+  },
+});
+```
+
+Mau menambah tombol baru (misalnya ganti mode kamera)? Embun menambah tombolnya di `ui.js`, pemilik fiturnya menyediakan fungsinya, lalu Nayla menyambungkannya di `main.js`.
+
 ---
 
 ## 8. 🧑‍💻 Tugas Rinci per Orang
 
 > Centang ☐ → ☑ setiap kali selesai. Kerjakan **dari atas ke bawah** (P1 dulu!).
+>
+> 💡 **Semua file milikmu sudah ada di kerangka** dan berisi versi kotak. Mulai dari situ: baca dulu isinya, lalu perbaiki sedikit demi sedikit. **Pahami kode di filemu sendiri**, karena dosen bisa bertanya saat presentasi.
 
 ---
 
@@ -344,15 +446,15 @@ Mau mengubah `shared/`, `main.js`, atau folder orang lain? **Bilang dulu di grup
 **File milikmu:** `index.html`, `package.json`, `vite.config.js`, `src/main.js`, `src/tataLetak/`, `src/ruangan/`, `public/textures/ruangan/`
 
 #### 🔴 P1 — Wajib
-- [ ] Bikin repo GitHub, undang semua anggota
-- [ ] Bikin kerangka proyek three.js + Vite (`npm create vite@latest`, lalu `npm install three`)
-- [ ] Bikin `src/main.js`: scene, kamera, renderer, bayangan aktif, loop render, resize layar
-- [ ] Bikin `src/shared/ukuran.js` dan isi dengan hasil pengukuran
-- [ ] Bikin `ruangan.js` → fungsi `buatRuangan()`: lantai berundak, 4 dinding, plafon
-- [ ] Bikin `tataLetak/susunKelas.js` → fungsi `susunKelas()`: perbanyak meja & kursi per baris, taruh TV, papan tulis, meja dosen
+- [x] Repo GitHub dibuat & kerangka proyek diupload *(sudah)*
+- [ ] Pastikan semua anggota sudah diundang sebagai collaborator & bisa push
+- [ ] Pahami `src/main.js`: scene, renderer, bayangan, loop render (sudah ada di kerangka)
+- [ ] Ganti angka perkiraan di `src/shared/ukuran.js` dengan hasil ukur asli (bareng semua)
+- [ ] `ruangan.js` → cek lantai berundak, dinding, plafon sudah sesuai ukuran asli
+- [ ] `tataLetak/susunKelas.js` → sesuaikan posisi semua barang dengan denah asli
 - [ ] Tekstur lantai vinyl & dinding bergaris
 
-**Contoh `susunKelas.js`:**
+**Contoh inti `susunKelas.js`** (versi lengkapnya sudah ada di kerangka, termasuk `posisiBaris()` dari `ruangan.js` untuk menghitung tinggi & posisi tiap undakan):
 ```js
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
@@ -588,10 +690,15 @@ tv.userData.onClick = () => {
 
 ### Pertama kali (sekali saja)
 ```bash
-git clone https://github.com/<akun>/fp-grafkom.git
-cd fp-grafkom
+git clone https://github.com/embunabila/fp-grafkom-group1.git
+cd fp-grafkom-group1
 npm install
+npm run dev        # cek: kelas versi kotak harus tampil di browser
 ```
+
+> 📂 **Simpan folder proyek di luar OneDrive**, misalnya `C:\Users\<nama>\Projects\`. Folder `node_modules` berisi ribuan file, dan OneDrive bisa membuat `npm install` / Git lambat atau error. Jangan clone ke `Documents` atau `Desktop` kalau keduanya tersinkron OneDrive.
+>
+> Belum bisa push? Cek email/notifikasi GitHub: **terima undangan collaborator** dulu.
 
 ### Bikin branch sendiri (sekali saja)
 ```bash
@@ -613,6 +720,7 @@ Lalu buka GitHub → buat **Pull Request** ke `main` → Nayla yang menggabungka
 ```bash
 git checkout kursi
 git pull origin main
+npm install        # perlu kalau ada library baru di package.json
 ```
 
 > 💡 **Tips commit:** tulis pesan yang jelas. `"meja dosen: bentuk lengkung"` ✅ — `"update"` ❌
@@ -625,6 +733,8 @@ git pull origin main
 npm install      # sekali saja, untuk memasang three.js & Vite
 npm run dev      # jalankan, lalu buka link yang muncul (biasanya http://localhost:5173)
 ```
+
+> 💡 Untuk menghentikan `npm run dev`: tekan **Ctrl + C** di terminal. Selama `npm run dev` jalan, setiap kali file disimpan, browser **otomatis ter-refresh**.
 
 > ⚠️ **`index.html` TIDAK BISA di-double-click langsung.** Browser memblokir pemuatan tekstur & model dari file lokal. Selalu pakai `npm run dev`, atau buka link GitHub Pages.
 
@@ -709,6 +819,18 @@ Tanyakan saat diskusi (Minggu 11 atau sesudahnya):
 
 **❓ Kelas terlalu terang / terlalu gelap.**
 → Kecilkan `intensity` lampu masing-masing. Atur bareng di scene gabungan, bukan di file sendiri.
+
+**❓ Kursi yang saya kasih `onClick` tidak bisa diklik setelah ditata.**
+→ `onClick` hilang saat `clone()`. Buat fungsi pemasang (seperti `aktifkanGeserKursi`) dan minta Nayla memanggilnya **setelah** clone. Lihat Aturan 7.
+
+**❓ Barang saya menghadap ke arah yang salah / melayang / tenggelam di lantai.**
+→ Cek **arah hadap** dan **titik pusat** (Aturan 4). Titik pusat harus di lantai (y = 0), kecuali barang di tabel pengecualian.
+
+**❓ Saya mau tes barang saya saja tanpa yang lain.**
+→ Di `main.js` lokalmu, sementara ganti `scene.add(susunKelas())` dengan barangmu saja, misalnya `scene.add(buatKursiBesi())`. **Jangan di-commit**, kembalikan sebelum push.
+
+**❓ `npm install` / `git` lambat sekali atau error aneh.**
+→ Kemungkinan foldernya ada di **OneDrive**. Pindahkan ke luar OneDrive (lihat bagian 10).
 
 **❓ Saya error dan stuck.**
 → Buka **Console** browser (F12) untuk lihat pesan error. Kalau stuck > 1 jam, tanya di grup. Jangan dipendam sendiri!
