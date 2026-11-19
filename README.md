@@ -229,7 +229,7 @@ fp-grafkom-group1/
 │   └── interaksi/                ← 🪑 NUHA
 │       └── klik.js               ←   deteksi klik & hover untuk semua barang
 │
-└── public/                       ← GAMBAR & VIDEO (dipanggil dengan "/textures/...")
+└── public/                       ← GAMBAR & VIDEO (dipanggil dengan "textures/...", tanpa "/" di depan)
     ├── textures/
     │   ├── ruangan/              ← 🟫 Nayla: lantai.jpg, dinding.jpg, plafon.jpg
     │   ├── meja/                 ← 🪑 Nuha: kayu.jpg, putih.jpg
@@ -319,7 +319,7 @@ export function buatKursiBesi() {
 | `box(l, t, p, mat, x, y, z)` | Bikin kotak | `box(1, 0.05, 0.6, kayu, 0, 0.75, 0)` |
 | `pipa(r, tinggi, mat, x, y, z)` | Bikin tabung tegak (kaki, tiang) | `pipa(0.02, 0.7, besi, 0.4, 0.35, 0)` |
 | `buatMaterial({ warna, roughness, metalness })` | Bikin material | `buatMaterial({ warna: WARNA.kayu })` |
-| `muatTekstur(path, ulangX, ulangY)` | Muat gambar tekstur | `kayu.map = muatTekstur('/textures/meja/kayu.jpg')` |
+| `muatTekstur(path, ulangX, ulangY)` | Muat gambar tekstur | `kayu.map = muatTekstur('textures/meja/kayu.jpg')` |
 | `WARNA.kayu`, `WARNA.besi`, dll. | Warna dasar bersama | |
 
 > 💡 Saat memasang tekstur, ganti juga warnanya jadi putih (`material.color.set(0xffffff)`), supaya warna foto tidak tercampur warna lama.
@@ -368,6 +368,8 @@ Selama nama fungsi (`buatKursiBesi`) dan titik pusatnya tetap, kamu bebas memper
 - Ukuran gambar tekstur **1024 × 1024 px**.
 - Foto tekstur diambil **di hari & jam yang sama**, tegak lurus permukaan, **tanpa flash**.
 - Nama file **huruf kecil, tanpa spasi**: `lantai-kayu.jpg` ✅, `Lantai Kayu.JPG` ❌
+- Path gambar/video **TANPA `/` di depan**: `'textures/meja/kayu.jpg'` ✅, `'/textures/meja/kayu.jpg'` ❌
+  > Pakai `/` di depan memang jalan di `npm run dev`, tapi **gagal dimuat di GitHub Pages**, karena website kita ada di subfolder `/fp-grafkom-group1/`. Tanpa `/`, path-nya ikut menyesuaikan dan jalan di dua-duanya.
 
 ### Aturan 7 — Interaksi klik lewat `userData.onClick`
 Pemilik barang **tidak perlu** bikin sistem klik sendiri. Cukup isi:
@@ -445,6 +447,18 @@ Mau menambah tombol baru (misalnya ganti mode kamera)? Embun menambah tombolnya 
 
 **File milikmu:** `index.html`, `package.json`, `vite.config.js`, `src/main.js`, `src/tataLetak/`, `src/ruangan/`, `public/textures/ruangan/`
 
+> 📝 **Catatan dari Embun** (TV & papan tulis sudah di-merge ke `main`)
+> - [ ] **Papan tulis** di `susunKelas.js`: ganti posisinya jadi `z = 0`. Titik pusat papan sekarang sudah di permukaan dinding (jarak kaca ke dinding diatur di `papanTulis.js`). Kalau nanti panel kayu dinding ditambah, geser `z` setebal panel kayunya.
+> - [ ] **Posisi 2 TV**: di foto (IMG_3847), TV menempel di kiri-kanan papan tulis. Ganti `x` TV jadi `lebar / 2 - 2.7` dan `lebar / 2 + 2.7` (sekarang `2.0` dan `lebar - 2.0`).
+> - [ ] **Pantulan kaca & layar TV** (`main.js`): supaya layar TV dan kaca papan tulis bisa memantulkan ruangan, tambahkan *environment map*:
+>   ```js
+>   import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+>   const pmrem = new THREE.PMREMGenerator(renderer);
+>   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+>   ```
+>   ⚠️ Ini membuat semua barang sedikit lebih terang → cek lagi bareng lampu-lampu lain (Aturan 8).
+> - [ ] Hapus file **`desktop.ini`** dari repo (file bawaan Windows) dan tambahkan `desktop.ini` ke `.gitignore`.
+
 #### 🔴 P1 — Wajib
 - [x] Repo GitHub dibuat & kerangka proyek diupload *(sudah)*
 - [ ] Pastikan semua anggota sudah diundang sebagai collaborator & bisa push
@@ -517,6 +531,11 @@ scene.add(susunKelas());   // semua meja & kursi sekaligus
 **Cocok untuk:** orang yang sabar, telaten, dan punya "mata" bentuk 3D.
 
 **File milikmu:** `src/meja/`, `src/interaksi/`, `public/textures/meja/`
+
+> 📝 **Catatan dari Embun** (untuk P3 `klik.js`)
+> - [ ] **Highlight bisa nyala di SEMUA meja sekaligus.** `clone()` di three.js **berbagi material yang sama**, jadi kalau warna material satu meja diubah saat disorot, semua meja hasil clone ikut berubah. Solusi: saat hover, simpan material lama, pasang material highlight (atau `material.clone()`), lalu kembalikan saat mouse pergi.
+> - [ ] **Klik ikut terpanggil setelah drag kamera.** Selesai memutar kamera orbit, event `click` tetap muncul, jadi barang bisa "keklik" tidak sengaja. Solusi: catat posisi mouse di `pointerdown`, lalu di `click` abaikan kalau mouse bergeser lebih dari ±5 px.
+> - [ ] **Mode jalan (PointerLock, bagian Della):** kursor dikunci di tengah layar, jadi `mouse` untuk raycaster harus `(0, 0)`, bukan dari `e.clientX`.
 
 #### 🔴 P1 — Wajib
 - [ ] `mejaPutih.js` → fungsi `buatMejaPutih()`: daun meja cokelat, panel putih depan, kaki besi
@@ -620,14 +639,17 @@ controls.maxPolarAngle = Math.PI / 2 - 0.05;   // tidak tembus lantai
 **File milikmu:** `src/elektronik/`, `public/textures/elektronik/`, `public/video/`
 
 #### 🔴 P1 — Wajib
-- [ ] `tv.js` → fungsi `buatTV()`: bingkai, layar, tiang, alas beroda
-- [ ] `papanTulis.js` → fungsi `buatPapanTulis()`: papan kaca + bingkai
-- [ ] Atur `castShadow = true` di semua bagian TV & papan tulis supaya ikut berbayangan
-- [ ] Material layar (mengkilap, `roughness` rendah) & kaca
-- [ ] Serahkan **versi kotak** ke Nayla di Minggu 11
+- [x] `tv.js` → fungsi `buatTV()`: bingkai, layar, 2 tiang, alas beroda
+- [x] `papanTulis.js` → fungsi `buatPapanTulis()`: 2 lembar kaca tanpa bingkai + tatakan spidol
+- [x] Atur `castShadow = true` di semua bagian TV & papan tulis supaya ikut berbayangan
+- [x] Material layar (mengkilap, `roughness` rendah) & kaca
+- [x] Serahkan **versi kotak** ke Nayla
+- [ ] Ganti ukuran perkiraan (`tv`, `standTV`, `papanTulis` di `ukuran.js`) dengan hasil ukur asli
+
+> ℹ️ Ukuran TV & papan tulis di `ukuran.js` sudah diganti dengan **perkiraan dari foto** (TV ±86 inci = 1.92 × 1.1 m, papan tulis 3.3 × 1.0 m) dan ditambah bagian baru `standTV`. Hanya bagian Embun yang diubah.
 
 #### 🟠 P2 — Penting
-- [ ] Detail TV & stand (rak, roda) mirip foto
+- [x] Detail TV & stand (2 tiang, rak, kaki rak, roda) mirip foto
 - [ ] Cahaya dari layar TV (material `emissive`)
 
 #### 🟡 P3 — Fitur tambahan
@@ -638,20 +660,21 @@ controls.maxPolarAngle = Math.PI / 2 - 0.05;   // tidak tembus lantai
 **Contoh TV menyala:**
 ```js
 const video = document.createElement('video');
-video.src = '/video/tv.mp4';
+video.src = 'video/tv.mp4';                           // tanpa "/" di depan (lihat Aturan 6)
 video.loop = true;
 video.muted = true;
+const teksturVideo = new THREE.VideoTexture(video);   // dibuat SEKALI saja, bukan tiap klik
 
 tv.userData.onClick = () => {
   if (video.paused) {
     video.play();
-    layar.material.map = new THREE.VideoTexture(video);
-    layar.material.emissiveIntensity = 1;
+    layarMat.emissiveMap = teksturVideo;               // video jadi "cahaya" layar
+    layarMat.emissive.set(0xffffff);
   } else {
     video.pause();
-    layar.material.emissiveIntensity = 0;
+    layarMat.emissive.set(0x000000);
   }
-  layar.material.needsUpdate = true;
+  layarMat.needsUpdate = true;
 };
 ```
 
