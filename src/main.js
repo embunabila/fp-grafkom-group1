@@ -43,7 +43,7 @@ const cahayaJendela = buatCahayaJendela();
 scene.add(cahayaJendela);
 
 // ---------- 4. Kamera & interaksi ----------
-const { camera, controls } = buatKamera(renderer);
+const { camera, controls } = buatKamera(renderer, kelas);
 setupKlik(camera, scene, renderer.domElement);
 
 buatUI({
