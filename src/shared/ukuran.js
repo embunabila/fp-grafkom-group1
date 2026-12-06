@@ -52,18 +52,27 @@ export const UKURAN = {
     tebalDaun: 0.04,
     jumlahKursi: 3,     // kursi per meja
     perBaris: 2,        // meja per baris (kiri & kanan lorong)
+    tinggiPanel: 0.5,   // panel putih di depan (dari bawah daun ke bawah)
+    tebalPanel: 0.03,
+    tebalRangka: 0.04,  // besi kotak rangka meja
   },
   mejaCokelat: {
     panjang: 1.8,
     kedalaman: 0.6,
     tinggi: 0.75,
     tebalDaun: 0.04,
+    tebalRangka: 0.04,
   },
   mejaDosen: {
     panjang: 2.0,
     kedalaman: 0.7,
     tinggi: 0.78,
+    tebalDaun: 0.04,
+    radiusSudut: 0.3,   // kelengkungan sudut depan (sisi mahasiswa)
+    jarakLantai: 0.06,  // celah panel dengan lantai
+    tebalPanel: 0.03,
   },
+
 
   // ---------- Della ----------
   kursi: {

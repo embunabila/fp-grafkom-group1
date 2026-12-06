@@ -8,41 +8,47 @@
 // Arah: panel putih ada di sisi DEPAN (-Z, menghadap papan tulis),
 //       mahasiswa duduk di sisi +Z.
 //
+// Isi:
+//   • daun meja kayu (tekstur kayu.jpg)
+//   • panel putih di depan, menggantung (ada CELAH di bawahnya)
+//   • rangka besi kotak: 2 kaki-U + palang penyambung (komponenMeja.js)
+//
+// Ukuran → shared/ukuran.js (mejaPutih).
+//
 // TODO:
-//   🔴 [ ] Sesuaikan ukuran di shared/ukuran.js (mejaPutih)
-//   🔴 [ ] Tekstur kayu daun meja → public/textures/meja/kayu.jpg
-//   🟠 [ ] Rangka/kaki besi seperti di foto (sekarang 4 pipa lurus)
-//   🟠 [ ] Celah di bawah panel putih
+//   🔴 [x] Ukuran dari ukuran.js
+//   🔴 [x] Tekstur kayu daun meja + panel putih
+//   🟠 [x] Rangka besi + celah di bawah panel putih
+//   🟠 [ ] Cocokkan bentuk rangka dengan foto asli (kalau beda, ubah buatRangkaMeja)
 // ============================================================
 
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
-import { buatMaterial, WARNA } from '../shared/materials.js';
-import { box, pipa } from '../shared/helpers.js';
+import { box } from '../shared/helpers.js';
+import { bahanKayu, bahanPutih, bahanBesi, buatRangkaMeja } from './komponenMeja.js';
 
 export function buatMejaPutih() {
   const meja = new THREE.Group();
-  const { panjang, kedalaman, tinggi, tebalDaun } = UKURAN.mejaPutih;
+  const {
+    panjang, kedalaman, tinggi, tebalDaun,
+    tinggiPanel = 0.5, tebalPanel = 0.03, tebalRangka = 0.04,
+  } = UKURAN.mejaPutih;
 
-  const kayu = buatMaterial({ warna: WARNA.kayu, roughness: 0.6 });
-  const putih = buatMaterial({ warna: WARNA.putih, roughness: 0.7 });
-  const besi = buatMaterial({ warna: WARNA.besi, metalness: 0.6, roughness: 0.4 });
+  const kayu = bahanKayu(panjang, kedalaman);
+  const putih = bahanPutih();
+  const besi = bahanBesi();
 
   // daun meja
   meja.add(box(panjang, tebalDaun, kedalaman, kayu, 0, tinggi - tebalDaun / 2, 0));
 
-  // panel putih di depan
-  const tinggiPanel = 0.5;
-  meja.add(box(panjang - 0.1, tinggiPanel, 0.03, putih,
-    0, tinggi - tebalDaun - tinggiPanel / 2, -kedalaman / 2 + 0.03));
+  // panel putih di depan (-Z): menggantung dari bawah daun → ada celah ke lantai
+  meja.add(box(panjang - 0.1, tinggiPanel, tebalPanel, putih,
+    0, tinggi - tebalDaun - tinggiPanel / 2, -kedalaman / 2 + tebalPanel / 2 + 0.01));
 
-  // 4 kaki besi
-  const tinggiKaki = tinggi - tebalDaun;
-  for (const x of [-panjang / 2 + 0.08, panjang / 2 - 0.08]) {
-    for (const z of [-kedalaman / 2 + 0.08, kedalaman / 2 - 0.08]) {
-      meja.add(pipa(0.02, tinggiKaki, besi, x, tinggiKaki / 2, z));
-    }
-  }
+  // rangka besi
+  meja.add(buatRangkaMeja({ panjang, kedalaman, tinggi, tebalDaun, tebal: tebalRangka, material: besi }));
 
+  // supaya klik.js menyorot meja ini saat mouse di atasnya (flag boolean → ikut ter-copy saat clone)
+  meja.userData.bisaDisorot = true;
   return meja;
 }
