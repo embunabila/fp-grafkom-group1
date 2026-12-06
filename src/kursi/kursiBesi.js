@@ -18,8 +18,76 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { UKURAN } from '../shared/ukuran.js';
-import { buatMaterial, WARNA } from '../shared/materials.js';
+import {
+  buatMaterial,
+  muatTekstur,
+  WARNA,
+} from '../shared/materials.js';
 import { pipa } from '../shared/helpers.js';
+
+let teksturKursi = null;
+
+function ambilTeksturKursi() {
+  if (teksturKursi) {
+    return teksturKursi;
+  }
+
+  const jokSandaran = muatTekstur(
+    'textures/kursi/jok-grain.jpg',
+    2.5,
+    2.5
+  );
+
+  const jokDudukan = muatTekstur(
+    'textures/kursi/jok-grain.jpg',
+    2,
+    2
+  );
+
+  const bumpSandaran = muatTekstur(
+    'textures/kursi/jok-grain-bump.png',
+    2.5,
+    2.5
+  );
+
+  bumpSandaran.colorSpace = THREE.NoColorSpace;
+
+  const bumpDudukan = muatTekstur(
+    'textures/kursi/jok-grain-bump.png',
+    2,
+    2
+  );
+
+  bumpDudukan.colorSpace = THREE.NoColorSpace;
+
+  const roughnessBesi = muatTekstur(
+    'textures/kursi/besi.jpg'
+  );
+
+  roughnessBesi.colorSpace = THREE.NoColorSpace;
+
+  const refleksiBesi = muatTekstur(
+    'textures/kursi/refleksi.jpg'
+  );
+
+  refleksiBesi.mapping =
+    THREE.EquirectangularReflectionMapping;
+
+  refleksiBesi.wrapS = THREE.ClampToEdgeWrapping;
+  refleksiBesi.wrapT = THREE.ClampToEdgeWrapping;
+  refleksiBesi.needsUpdate = true;
+
+  teksturKursi = {
+    jokSandaran,
+    jokDudukan,
+    bumpSandaran,
+    bumpDudukan,
+    roughnessBesi,
+    refleksiBesi,
+  };
+
+  return teksturKursi;
+}
 
 // membuat mesh dengan pengaturan bayangan
 function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
@@ -153,27 +221,51 @@ export function buatKursiBesi() {
 
   const r = diameterPipa / 2;
 
-  // material
-  const jok = buatMaterial({
-    warna: WARNA.jok,
-    roughness: 0.48,
-  });
+  // ==========================================================
+// MATERIAL DAN TEKSTUR KURSI
+// ==========================================================
 
-  const dudukan = buatMaterial({
-    warna: 0x29201e,
-    roughness: 0.45,
-  });
+const tekstur = ambilTeksturKursi();
 
-  const besi = buatMaterial({
-    warna: 0xc2c6cb,
-    metalness: 0.6,
-    roughness: 0.25,
-  });
+// jok sandaran cokelat tua
+const jok = buatMaterial({
+  warna: 0xffffff,
+  roughness: 0.38,
+  metalness: 0,
+});
 
-  const karet = buatMaterial({
-    warna: WARNA.hitam,
-    roughness: 0.9,
-  });
+jok.map = tekstur.jokSandaran;
+jok.bumpMap = tekstur.bumpSandaran;
+jok.bumpScale = 0.003;
+
+// bantalan dudukan
+const dudukan = buatMaterial({
+  warna: 0xe0e0e0,
+  roughness: 0.42,
+  metalness: 0,
+});
+
+dudukan.map = tekstur.jokDudukan;
+dudukan.bumpMap = tekstur.bumpDudukan;
+dudukan.bumpScale = 0.004;
+
+// rangka besi chrome
+const besi = buatMaterial({
+  warna: 0xd6d9de,
+  metalness: 0.95,
+  roughness: 0.24,
+});
+
+besi.roughnessMap = tekstur.roughnessBesi;
+besi.envMap = tekstur.refleksiBesi;
+besi.envMapIntensity = 1.2;
+
+// penutup kaki kursi
+const karet = buatMaterial({
+  warna: WARNA.hitam,
+  roughness: 0.95,
+  metalness: 0,
+});
 
   // ==========================================================
   // 1. DUDUKAN KURSI
@@ -397,12 +489,187 @@ export function buatKursiBesi() {
  * Klik → kursi mundur sedikit.
  * Klik lagi → kembali ke posisi awal.
  */
+/**
+ * Pasang interaksi geser ke SATU kursi.
+ * Dipanggil oleh tataLetak setelah clone.
+ *
+ * Klik pertama  : kursi bergeser.
+ * Klik berikutnya: kembali ke posisi awal.
+ */
 export function aktifkanGeserKursi(kursi) {
-  const zAwal = kursi.position.z;
+  const posisiAwal = kursi.position.clone();
+
+  const durasi = 350;
+  const jarakGeser = 0.15;
+  const margin = 0.015;
+
   let digeser = false;
+  let animasi = null;
+  let offset = null;
+
+  // menghitung arah pergeseran yang aman
+  function cariOffset() {
+    const {
+      lebar,
+      panjang,
+    } = UKURAN.ruangan;
+
+    const {
+      jumlah,
+      kedalaman,
+    } = UKURAN.undakan;
+
+    const awalUndakan = UKURAN.areaDepan.kedalaman;
+
+    const indeks = THREE.MathUtils.clamp(
+      Math.floor(
+        (posisiAwal.z - awalUndakan) / kedalaman
+      ),
+      0,
+      jumlah - 1
+    );
+
+    const batasBelakang =
+      indeks === jumlah - 1
+        ? panjang
+        : awalUndakan + (indeks + 1) * kedalaman;
+
+    kursi.updateWorldMatrix(true, true);
+
+    const batasKursi = new THREE.Box3()
+      .setFromObject(kursi);
+
+    const ruangBelakang = Math.max(
+      0,
+      batasBelakang - batasKursi.max.z - margin
+    );
+
+    // memeriksa apakah jalur pergeseran bebas
+    function aman(dx, dz) {
+      const tujuan = batasKursi.clone().translate(
+        new THREE.Vector3(dx, 0, dz)
+      );
+
+      // batas kiri dan kanan ruangan
+      if (
+        tujuan.min.x < margin ||
+        tujuan.max.x > lebar - margin
+      ) {
+        return false;
+      }
+
+      // bounding box seluruh lintasan pergeseran
+      const lintasan = batasKursi.clone().union(tujuan);
+
+      if (!kursi.parent) {
+        return true;
+      }
+
+      // periksa furnitur lain dalam group kelas
+      for (const objek of kursi.parent.children) {
+        if (objek === kursi || !objek.visible) {
+          continue;
+        }
+
+        const batasObjek = new THREE.Box3()
+          .setFromObject(objek);
+
+        if (
+          !batasObjek.isEmpty() &&
+          lintasan.intersectsBox(batasObjek)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    // prioritas pertama: geser ke belakang
+    const mundur = Math.min(
+      jarakGeser,
+      ruangBelakang
+    );
+
+    if (mundur >= 0.08 && aman(0, mundur)) {
+      return new THREE.Vector3(0, 0, mundur);
+    }
+
+    // jika ruang belakang sempit, geser ke samping
+    const arahSamping =
+      posisiAwal.x < lebar / 2 ? -1 : 1;
+
+    for (const arah of [arahSamping, -arahSamping]) {
+      if (aman(arah * jarakGeser, 0)) {
+        return new THREE.Vector3(
+          arah * jarakGeser,
+          0,
+          0
+        );
+      }
+    }
+
+    return null;
+  }
+
+  // interpolasi posisi kursi
+  function animasikan(tujuan) {
+    if (animasi !== null) {
+      cancelAnimationFrame(animasi);
+    }
+
+    const dari = kursi.position.clone();
+    const waktuMulai = performance.now();
+
+    function update(waktu) {
+      const t = THREE.MathUtils.clamp(
+        (waktu - waktuMulai) / durasi,
+        0,
+        1
+      );
+
+      // smoothstep easing
+      const easing = t * t * (3 - 2 * t);
+
+      kursi.position.lerpVectors(
+        dari,
+        tujuan,
+        easing
+      );
+
+      if (t < 1) {
+        animasi = requestAnimationFrame(update);
+      } else {
+        kursi.position.copy(tujuan);
+        animasi = null;
+
+        if (!digeser) {
+          offset = null;
+        }
+      }
+    }
+
+    animasi = requestAnimationFrame(update);
+  }
 
   kursi.userData.onClick = () => {
+    if (!offset) {
+      offset = cariOffset();
+    }
+
+    // tidak bergerak jika tidak ada ruang aman
+    if (!offset) {
+      return;
+    }
+
     digeser = !digeser;
-    kursi.position.z = digeser ? zAwal + 0.25 : zAwal;
+
+    const tujuan = posisiAwal.clone();
+
+    if (digeser) {
+      tujuan.add(offset);
+    }
+
+    animasikan(tujuan);
   };
 }
