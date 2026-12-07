@@ -17,7 +17,7 @@
 export const UKURAN = {
   // ---------- Nayla ----------
   ruangan: {
-    lebar: 10,          // kiri → kanan
+    lebar: 17,          // kiri → kanan
     panjang: 13,        // depan (papan tulis) → belakang
     tinggiPlafon: 3.4,
     tebalDinding: 0.1,
