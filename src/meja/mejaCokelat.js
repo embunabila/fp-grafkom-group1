@@ -7,37 +7,34 @@
 // Arah: orang duduk di sisi +Z.
 //
 // TODO:
-//   🟠 [ ] Ukuran asli → shared/ukuran.js (mejaCokelat)
-//   🟠 [ ] Kaki besi sesuai bentuk di foto
-//   ⚪ [ ] Stopkontak di atas meja (sudah ada contoh kotak kecil, rapikan)
+//   🟠 [x] Ukuran dari ukuran.js (mejaCokelat)
+//   🟠 [x] Kaki/rangka besi (sama gaya dengan meja putih)
+//   ⚪ [x] Stopkontak di atas meja (modul rumah + soket + pin)
 // ============================================================
 
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
+import { box } from '../shared/helpers.js';
 import { buatMaterial, WARNA } from '../shared/materials.js';
-import { box, pipa } from '../shared/helpers.js';
+import { bahanKayu, buatRangkaMeja, buatStopkontak } from './komponenMeja.js';
 
 export function buatMejaCokelat() {
   const meja = new THREE.Group();
-  const { panjang, kedalaman, tinggi, tebalDaun } = UKURAN.mejaCokelat;
+  const { panjang, kedalaman, tinggi, tebalDaun, tebalRangka = 0.04 } = UKURAN.mejaCokelat;
 
-  const kayu = buatMaterial({ warna: 0x6e4630, roughness: 0.6 });
+  const kayu = bahanKayu(panjang, kedalaman, true);   // kayu gelap
   const besi = buatMaterial({ warna: WARNA.hitam, metalness: 0.5, roughness: 0.5 });
-  const plastik = buatMaterial({ warna: WARNA.putih, roughness: 0.5 });
 
   meja.add(box(panjang, tebalDaun, kedalaman, kayu, 0, tinggi - tebalDaun / 2, 0));
+  meja.add(buatRangkaMeja({ panjang, kedalaman, tinggi, tebalDaun, tebal: tebalRangka, material: besi }));
 
-  const tinggiKaki = tinggi - tebalDaun;
-  for (const x of [-panjang / 2 + 0.06, panjang / 2 - 0.06]) {
-    for (const z of [-kedalaman / 2 + 0.06, kedalaman / 2 - 0.06]) {
-      meja.add(pipa(0.02, tinggiKaki, besi, x, tinggiKaki / 2, z));
-    }
+  // 2 modul stopkontak di sisi depan meja (-Z)
+  for (const x of [-0.45, 0.45]) {
+    const stopkontak = buatStopkontak();
+    stopkontak.position.set(x, tinggi, -kedalaman / 2 + 0.1);
+    meja.add(stopkontak);
   }
 
-  // stopkontak (contoh: 2 buah)
-  for (const x of [-0.4, 0.4]) {
-    meja.add(box(0.15, 0.05, 0.08, plastik, x, tinggi + 0.025, -kedalaman / 2 + 0.08));
-  }
-
+  meja.userData.bisaDisorot = true;
   return meja;
 }
