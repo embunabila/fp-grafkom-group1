@@ -4,7 +4,10 @@ import { UKURAN } from '../shared/ukuran.js';
 import { box } from '../shared/helpers.js';
 import { buatMaterial } from '../shared/materials.js';
 
-import { posisiBaris } from '../ruangan/ruangan.js';
+import {
+  posisiBaris,
+  posisiJendelaBelakang,
+} from '../ruangan/ruangan.js';
 import { buatJendela } from '../ruangan/jendela.js';
 import { buatPintu } from '../ruangan/pintu.js';
 import { buatLampuPlafon } from '../ruangan/lampuPlafon.js';
@@ -24,6 +27,12 @@ import { buatPapanTulis } from '../elektronik/papanTulis.js';
 import { buatMonitor } from '../elektronik/monitor.js';
 import { buatAC } from '../elektronik/ac.js';
 
+import {
+  AUDITORIUM,
+  layoutAuditorium,
+  posisiFurniturAuditorium,
+} from '../shared/layoutAuditorium.js';
+
 export function susunKelas() {
   const kelas = new THREE.Group();
 
@@ -35,113 +44,132 @@ export function susunKelas() {
 
   const tengahKelas = lebar / 2;
 
-  const contohKursi = buatKursiBesi();
-
   // ==========================================================
-  // MEJA DAN KURSI MAHASISWA
-  // ==========================================================
+// MEJA DAN KURSI MAHASISWA — AUDITORIUM
+// ==========================================================
 
-  const kelompok = [
-    { jumlah: 5 },
-    { jumlah: 10 },
-    { jumlah: 5 },
-  ];
+const contohKursi = buatKursiBesi();
 
-  const jarakKursi = 0.68;
-  const jarakLorong = 1.08;
+const {
+  kelompok,
+  spawnX,
+} = layoutAuditorium();
 
-  // Memberikan ruang antara meja dan panel dinding.
-  const marginUjungMeja = 0.26;
+const jarakKursi = AUDITORIUM.jarakKursi;
 
-  const lebarKelompok = kelompok.map(k =>
-    (k.jumlah - 1) * jarakKursi +
-    UKURAN.kursi.lebar +
-    marginUjungMeja * 2
-  );
+// Membuat model meja sesuai lebar kelompok.
 
-  const totalLebar =
-    lebarKelompok.reduce((a, b) => a + b, 0) +
-    jarakLorong * 2;
+const contohMeja = kelompok.map(k =>
+  buatMejaPutih(
+    k.lebar,
+    k.jumlah,
+    jarakKursi
+  )
+);
 
-  let posisiX = (lebar - totalLebar) / 2;
+// Posisi meja terhadap tepi undakan.
 
-  const posisiKelompok = kelompok.map((k, i) => {
-    const tengah = posisiX + lebarKelompok[i] / 2;
+const posisiMejaLokal = 0.35;
 
-    posisiX += lebarKelompok[i] + jarakLorong;
+const jarakKursiDariMeja =
+  UKURAN.mejaPutih.kedalaman / 2 +
+  UKURAN.kursi.kedalaman / 2 +
+  0.10;
 
-    return tengah;
-  });
+// ==========================================================
+// MEMASANG 6 BARIS MEJA DAN KURSI
+// ==========================================================
 
-  // Membuat meja sesuai panjang sebenarnya.
-  // Tidak lagi menggunakan scale.x karena akan
-  // membuat stopkontak dan kaki meja ikut melar.
+for (
+  let baris = 0;
+  baris < UKURAN.undakan.jumlah;
+  baris++
+) {
+  kelompok.forEach((k, i) => {
 
-  const contohMeja = kelompok.map((k, i) =>
-    buatMejaPutih(
-      lebarKelompok[i],
-      k.jumlah,
-      jarakKursi
-    )
-  );
+    // ------------------------------------------------------
+    // MEJA
+    // ------------------------------------------------------
 
-  const jarakKursiDariMeja =
-    UKURAN.mejaPutih.kedalaman / 2 +
-    UKURAN.kursi.kedalaman / 2 +
-    0.10;
+    const meja = contohMeja[i].clone();
 
-  for (
-    let baris = 0;
-    baris < UKURAN.undakan.jumlah;
-    baris++
-  ) {
-    const { y, zAwal } = posisiBaris(baris);
-
-    const zMeja = zAwal + 0.35;
-    const zKursi = zMeja + jarakKursiDariMeja;
-
-    kelompok.forEach((k, i) => {
-      const meja = contohMeja[i].clone();
-
-      meja.position.set(
-        posisiKelompok[i],
-        y,
-        zMeja
+    const posisiMeja =
+      posisiFurniturAuditorium(
+        k,
+        baris,
+        0,
+        posisiMejaLokal
       );
 
-      kelas.add(meja);
+    meja.position.set(
+      posisiMeja.x,
+      posisiMeja.y,
+      posisiMeja.z
+    );
 
-      for (let j = 0; j < k.jumlah; j++) {
-        const kursi = contohKursi.clone();
+    meja.rotation.y =
+      posisiMeja.rotasiY;
 
-        const offsetX =
-          (j - (k.jumlah - 1) / 2) *
-          jarakKursi;
+    meja.userData.auditorium = true;
 
-        kursi.position.set(
-          posisiKelompok[i] + offsetX,
-          y,
-          zKursi
+    meja.name =
+      `meja-baris-${baris + 1}-kelompok-${i + 1}`;
+
+    kelas.add(meja);
+
+    // ------------------------------------------------------
+    // KURSI
+    // ------------------------------------------------------
+
+    for (let j = 0; j < k.jumlah; j++) {
+      const kursi = contohKursi.clone();
+
+      const offsetX =
+        (
+          j -
+          (k.jumlah - 1) / 2
+        ) * jarakKursi;
+
+      const posisiKursi =
+        posisiFurniturAuditorium(
+          k,
+          baris,
+          offsetX,
+          posisiMejaLokal +
+            jarakKursiDariMeja
         );
 
-        aktifkanGeserKursi(kursi);
+      kursi.position.set(
+        posisiKursi.x,
+        posisiKursi.y,
+        posisiKursi.z
+      );
 
-        kelas.add(kursi);
-      }
-    });
-  }
+      kursi.rotation.y =
+        posisiKursi.rotasiY;
 
-  // Spawn kamera berada di lorong kiri,
-  // bukan di tengah kelompok meja 10 kursi.
+      kursi.userData.auditorium = true;
+      kursi.userData.baris = baris;
+      kursi.userData.kelompok = i;
 
-  kelas.userData.spawnJalan = {
-    x:
-      posisiKelompok[0] +
-      lebarKelompok[0] / 2 +
-      jarakLorong / 2,
+      kursi.name =
+        `kursi-${baris + 1}-${i + 1}-${j + 1}`;
 
-    z: panjang - 1.2,
-  };
+      kelas.add(kursi);
+
+      aktifkanGeserKursi(kursi);
+    }
+  });
+}
+
+// ==========================================================
+// POSISI AWAL KAMERA FIRST-PERSON
+// ==========================================================
+
+kelas.userData.spawnJalan = {
+  x: spawnX,
+  z: panjang - 1.2,
+};
 
   // ==========================================================
   // AREA DEPAN
@@ -235,51 +263,45 @@ export function susunKelas() {
 
   kelas.add(pintuKanan);
 
-  // ==========================================================
-  // JENDELA BELAKANG
-  // ==========================================================
+// ==========================================================
+// JENDELA BELAKANG
+// ==========================================================
 
-  const posisiJendela = [
-    lebar * 0.15,
-    lebar * 0.5,
-    lebar * 0.85,
-  ];
+const posisiJendela = posisiJendelaBelakang();
 
-  const contohJendela = buatJendela(
+for (const x of posisiJendela) {
+  const jendela = buatJendela(
     UKURAN.jendela.lebar
   );
 
-  for (const x of posisiJendela) {
-    const jendela = contohJendela.clone();
+  jendela.position.set(
+    x,
+    UKURAN.jendela.tinggiDariLantai,
+    panjang - 0.04
+  );
 
-    jendela.position.set(
-      x,
-      UKURAN.jendela.tinggiDariLantai,
-      panjang - 0.04
-    );
+  jendela.rotation.y = Math.PI;
 
-    jendela.rotation.y = Math.PI;
+  kelas.add(jendela);
+}
 
-    kelas.add(jendela);
-  }
+// ==========================================================
+// AC BELAKANG
+// ==========================================================
 
-  // ==========================================================
-  // AC BELAKANG
-  // ==========================================================
+for (const x of posisiJendela) {
+  const ac = buatAC();
 
-  for (const x of posisiJendela) {
-    const ac = buatAC();
+  ac.position.set(
+    x,
+    tinggiPlafon - 0.45,
+    panjang - 0.15
+  );
 
-    ac.position.set(
-      x,
-      tinggiPlafon - 0.45,
-      panjang - 0.15
-    );
+  ac.rotation.y = Math.PI;
 
-    ac.rotation.y = Math.PI;
-
-    kelas.add(ac);
-  }
+  kelas.add(ac);
+}
 
   // ==========================================================
   // JAM DIGITAL
@@ -346,9 +368,9 @@ export function susunKelas() {
   setInterval(updateJam, 1000);
 
   jam.position.set(
-    (posisiJendela[0] + posisiJendela[1]) / 2,
+    lebar / 2,
     tinggiPlafon - 0.27,
-    panjang - 0.065
+    panjang - 0.11
   );
 
   jam.rotation.y = Math.PI;

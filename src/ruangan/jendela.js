@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial, muatTekstur } from '../shared/materials.js';
 import { box } from '../shared/helpers.js';
@@ -11,32 +12,34 @@ export function buatJendela(
   const w = lebarJendela;
   const h = UKURAN.jendela.tinggi;
 
-  const tb = 0.045;
+  const tebal = 0.045;
   const depth = 0.075;
 
+  // MATERIAL KUSEN ALUMINIUM
+
   const aluminium = buatMaterial({
-    warna: 0xd7d9d5,
+    warna: 0xe1e3df,
     metalness: 0.35,
-    roughness: 0.38,
+    roughness: 0.35,
   });
 
   const karet = buatMaterial({
-    warna: 0x414543,
+    warna: 0x555957,
     roughness: 0.85,
   });
 
   const kaca = new THREE.MeshPhysicalMaterial({
-    color: 0xf0faff,
+    color: 0xe8f5fa,
     transparent: true,
-    opacity: 0.10,
-    roughness: 0.08,
+    opacity: 0.08,
+    roughness: 0.06,
     metalness: 0,
     clearcoat: 1,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
 
-  // FOTO PEMANDANGAN ASLI
+  // PEMANDANGAN POHON
 
   const texture = muatTekstur(
     'textures/ruangan/pohon-foto.jpg'
@@ -45,50 +48,85 @@ export function buatJendela(
   texture.anisotropy = 8;
 
   const pemandangan = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
+    new THREE.PlaneGeometry(
+      w - tebal,
+      h - tebal
+    ),
     new THREE.MeshBasicMaterial({
       map: texture,
       side: THREE.DoubleSide,
+      toneMapped: false,
     })
   );
+
+  // Berada tepat di belakang kaca,
+  // bukan jauh di luar dinding.
 
   pemandangan.position.set(
     0,
     h / 2,
-    -0.20
+    -0.025
   );
 
   pemandangan.userData.pemandangan = true;
 
   jendela.add(pemandangan);
 
-  // BINGKAI LUAR
+  // KUSEN VERTIKAL
 
-  for (const x of [-w / 2 + tb / 2, w / 2 - tb / 2]) {
+  for (const x of [
+    -w / 2 + tebal / 2,
+    w / 2 - tebal / 2,
+  ]) {
     jendela.add(
-      box(tb, h, depth, aluminium, x, h / 2, 0)
+      box(
+        tebal,
+        h,
+        depth,
+        aluminium,
+        x,
+        h / 2,
+        0
+      )
     );
   }
 
-  for (const y of [tb / 2, h - tb / 2]) {
+  // KUSEN HORIZONTAL
+
+  for (const y of [
+    tebal / 2,
+    h - tebal / 2,
+  ]) {
     jendela.add(
-      box(w, tb, depth, aluminium, 0, y, 0)
+      box(
+        w,
+        tebal,
+        depth,
+        aluminium,
+        0,
+        y,
+        0
+      )
     );
   }
 
-  // TIGA PANEL KACA
+  // TIGA PANEL KACA DALAM SATU SECTION
 
   const jumlahPanel = 3;
-  const panelW = (w - tb * 2) / jumlahPanel;
+
+  const panelW =
+    (w - tebal * 2) / jumlahPanel;
 
   for (let i = 0; i < jumlahPanel; i++) {
     const x =
-      -w / 2 + tb + (i + 0.5) * panelW;
+      -w / 2 +
+      tebal +
+      (i + 0.5) * panelW;
 
     const panelKaca = new THREE.Mesh(
       new THREE.PlaneGeometry(
-        panelW - 0.035,
-        h - tb * 2
+        panelW - 0.025,
+        h - tebal * 2
       ),
       kaca
     );
@@ -96,33 +134,35 @@ export function buatJendela(
     panelKaca.position.set(
       x,
       h / 2,
-      0.002
+      0.015
     );
 
     panelKaca.renderOrder = 1;
 
     jendela.add(panelKaca);
 
-    // Karet di sekeliling kaca.
+    // Karet tepi kaca.
 
-    for (const sx of [-1, 1]) {
+    for (const sisi of [-1, 1]) {
       jendela.add(
         box(
           0.008,
-          h - tb * 2,
-          0.015,
+          h - tebal * 2,
+          0.012,
           karet,
-          x + sx * (panelW / 2 - 0.022),
+          x + sisi * (panelW / 2 - 0.018),
           h / 2,
-          0.025
+          0.022
         )
       );
     }
 
+    // Pemisah antar kaca.
+
     if (i < jumlahPanel - 1) {
       jendela.add(
         box(
-          tb,
+          0.045,
           h,
           depth,
           aluminium,
@@ -134,11 +174,11 @@ export function buatJendela(
     }
   }
 
-  // Ambang bawah jendela.
+  // AMBANG BAWAH JENDELA
 
   jendela.add(
     box(
-      w + 0.05,
+      w + 0.04,
       0.035,
       0.13,
       aluminium,
@@ -148,7 +188,7 @@ export function buatJendela(
     )
   );
 
-  jendela.traverse((objek) => {
+  jendela.traverse(objek => {
     if (objek.isMesh) {
       objek.castShadow = false;
       objek.receiveShadow = false;

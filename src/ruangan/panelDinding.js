@@ -117,11 +117,12 @@ export function buatPanelDinding() {
       );
 
       // Setiap bidang dekoratif sedikit dimiringkan.
+      const sudutPanel = THREE.MathUtils.degToRad(4);
+
       grup.rotation.y =
         sisi === -1
-          ? Math.PI / 2 + 0.045
-          : -Math.PI / 2 - 0.045;
-
+          ? Math.PI / 2 + sudutPanel
+          : -Math.PI / 2 - sudutPanel;
       panel.add(grup);
 
       // Bagian bawah kayu mengikuti tinggi undakan.

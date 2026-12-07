@@ -17,11 +17,19 @@
 export const UKURAN = {
   // ---------- Nayla ----------
   ruangan: {
-    lebar: 17,          // kiri → kanan
-    panjang: 13,        // depan (papan tulis) → belakang
+    lebar: 17,
+    panjang: 13,
     tinggiPlafon: 3.4,
     tebalDinding: 0.1,
   },
+
+  jendela: {
+    lebar: 3.45,
+    tinggi: 0.82,
+    tinggiDariLantai: 1.93,
+    jumlah: 4,
+  },
+
   areaDepan: {
     kedalaman: 3.5,     // lantai datar di depan sebelum undakan pertama
   },
@@ -38,12 +46,7 @@ export const UKURAN = {
     tinggi: 2.55,
   },
 
-  jendela: {
-    lebar: 4.2,
-    tinggi: 0.82,
-    tinggiDariLantai: 1.93,
-    jumlah: 3,
-  },
+
 
   // ---------- Nuha ----------
   mejaPutih: {

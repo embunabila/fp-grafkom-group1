@@ -3,6 +3,38 @@ import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial, muatTekstur } from '../shared/materials.js';
 import { box } from '../shared/helpers.js';
 import { buatPanelDinding } from './panelDinding.js';
+import {
+  buatGeometriUndakan,
+} from '../shared/layoutAuditorium.js';
+
+// ============================================================
+// POSISI EMPAT SECTION JENDELA BELAKANG
+// Dipakai bersama oleh ruangan.js dan susunKelas.js.
+// ============================================================
+
+export function posisiJendelaBelakang() {
+  const L = UKURAN.ruangan.lebar;
+  const w = UKURAN.jendela.lebar;
+
+  const gapKecil = 0.55;
+  const gapTengah = 1.00;
+
+  const totalLebar =
+    w * 4 + gapKecil * 2 + gapTengah;
+
+  const margin = (L - totalLebar) / 2;
+
+  const x1 = margin + w / 2;
+  const x2 = x1 + w + gapKecil;
+  const x3 = x2 + w + gapTengah;
+  const x4 = x3 + w + gapKecil;
+
+  return [x1, x2, x3, x4];
+}
+
+// ============================================================
+// PEMBUATAN RUANGAN IF-105
+// ============================================================
 
 export function buatRuangan() {
   const ruangan = new THREE.Group();
@@ -22,7 +54,9 @@ export function buatRuangan() {
 
   const awal = UKURAN.areaDepan.kedalaman;
 
-  // MATERIAL
+  // ==========================================================
+  // 1. MATERIAL
+  // ==========================================================
 
   const lantai = buatMaterial({
     warna: 0xffffff,
@@ -56,8 +90,9 @@ export function buatRuangan() {
 
   kayu.map.anisotropy = 8;
 
-  // Membuat UV berdasarkan ukuran dunia.
-  // Tekstur tidak melar ketika ukuran lantai berubah.
+  // ==========================================================
+  // 2. HELPER GEOMETRI
+  // ==========================================================
 
   function lantaiBox(w, h, d, x, y, z) {
     const geo = new THREE.BoxGeometry(w, h, d);
@@ -88,6 +123,7 @@ export function buatRuangan() {
     const mesh = new THREE.Mesh(geo, lantai);
 
     mesh.position.set(x, y, z);
+
     mesh.receiveShadow = true;
     mesh.castShadow = true;
 
@@ -96,53 +132,77 @@ export function buatRuangan() {
     return mesh;
   }
 
-  function tembok(w, h, d, x, y, z, mat = dinding) {
-    if (w <= 0 || h <= 0 || d <= 0) return;
+  function tembok(
+    w, h, d,
+    x, y, z,
+    mat = dinding
+  ) {
+    if (w <= 0 || h <= 0 || d <= 0) {
+      return;
+    }
 
-    const mesh = box(w, h, d, mat, x, y, z);
+    const mesh = box(
+      w, h, d,
+      mat,
+      x, y, z
+    );
 
     mesh.castShadow = false;
+    mesh.receiveShadow = true;
+
     ruangan.add(mesh);
 
     return mesh;
   }
 
-  // LANTAI ASLI
+  // ==========================================================
+  // 3. LANTAI UTAMA
+  // ==========================================================
 
   lantaiBox(
-    L, 0.05, P,
-    L / 2, -0.025, P / 2
+    L,
+    0.05,
+    P,
+    L / 2,
+    -0.025,
+    P / 2
   );
 
-  // UNDAKAN ASLI
-  // Tidak menambah lantai duplikat di atasnya.
+  // ==========================================================
+  // 4. LANTAI BERUNDAK
+  // ==========================================================
 
-  for (let i = 0; i < jumlah; i++) {
-    const zAwal = awal + i * kedalaman;
+  // ==========================================================
+// LANTAI BERUNDAK DENGAN BENTUK AUDITORIUM
+// ==========================================================
 
-    const dalam = i === jumlah - 1
-      ? P - zAwal
-      : kedalaman;
+for (let i = 0; i < jumlah; i++) {
+  const geometri = buatGeometriUndakan(i);
 
-    const h = (i + 1) * tinggi;
+  const undakan = new THREE.Mesh(
+    geometri,
+    lantai
+  );
 
-    lantaiBox(
-      L, h, dalam,
-      L / 2,
-      h / 2,
-      zAwal + dalam / 2
-    );
-  }
+  undakan.name = `undakan-auditorium-${i + 1}`;
 
-  // DINDING DEPAN
-  // Dua bukaan pintu yang sesuai dengan ukuran pintu.
+  undakan.castShadow = true;
+  undakan.receiveShadow = true;
+
+  ruangan.add(undakan);
+}
+
+  // ==========================================================
+  // 5. DINDING DEPAN
+  // ==========================================================
 
   const W = UKURAN.pintu.lebar;
   const H = UKURAN.pintu.tinggi;
-  const margin = 0.5;
 
-  const kiri = margin;
-  const kanan = L - margin - W;
+  const marginPintu = 0.5;
+
+  const kiri = marginPintu;
+  const kanan = L - marginPintu - W;
 
   const bidangDepan = [
     [0, kiri],
@@ -152,33 +212,43 @@ export function buatRuangan() {
 
   for (const [a, b] of bidangDepan) {
     tembok(
-      b - a, T, t,
+      b - a,
+      T,
+      t,
       (a + b) / 2,
       T / 2,
       -t / 2
     );
   }
 
-  // Penutup di atas masing-masing pintu
+  // Penutup di atas masing-masing pintu.
 
   for (const x of [kiri, kanan]) {
     tembok(
-      W, T - H, t,
+      W,
+      T - H,
+      t,
       x + W / 2,
       (H + T) / 2,
       -t / 2
     );
   }
 
-  // PANEL KAYU DEPAN
-  // Mengelilingi area papan tulis.
+  // ==========================================================
+  // 6. PANEL KAYU DEPAN
+  // ==========================================================
 
   const panelAwal = kiri + W + 0.20;
   const panelAkhir = kanan - 0.20;
-  const panelLebar = panelAkhir - panelAwal;
 
-  const jumlahPanel = Math.ceil(panelLebar / 1.2);
-  const lebarPanel = panelLebar / jumlahPanel;
+  const panelLebar =
+    panelAkhir - panelAwal;
+
+  const jumlahPanel =
+    Math.ceil(panelLebar / 1.2);
+
+  const lebarPanel =
+    panelLebar / jumlahPanel;
 
   for (let i = 0; i < jumlahPanel; i++) {
     tembok(
@@ -192,29 +262,48 @@ export function buatRuangan() {
     );
   }
 
-  // DINDING BELAKANG
+  // ==========================================================
+  // 7. DINDING BELAKANG — EMPAT BUKAAN JENDELA
+  // ==========================================================
 
   const jw = UKURAN.jendela.lebar;
   const jh = UKURAN.jendela.tinggi;
 
-  const bawah = UKURAN.jendela.tinggiDariLantai;
+  const bawah =
+    UKURAN.jendela.tinggiDariLantai;
+
   const atas = bawah + jh;
 
-  const posisiJendela = [
-    L * 0.15,
-    L * 0.5,
-    L * 0.85,
-  ];
+  const lantaiBelakang =
+    jumlah * tinggi;
+
+  const posisiJendela =
+    posisiJendelaBelakang();
+
+  // Dinding solid di bawah jendela.
 
   tembok(
-    L, bawah, t,
-    L / 2, bawah / 2, P + t / 2
+    L,
+    bawah,
+    t,
+    L / 2,
+    bawah / 2,
+    P + t / 2
   );
 
+  // Dinding solid di atas jendela.
+
   tembok(
-    L, T - atas, t,
-    L / 2, (T + atas) / 2, P + t / 2
+    L,
+    T - atas,
+    t,
+    L / 2,
+    (T + atas) / 2,
+    P + t / 2
   );
+
+  // Dinding di sela-sela bukaan jendela.
+  // Empat bukaan tetap benar-benar kosong.
 
   let batasX = 0;
 
@@ -224,7 +313,9 @@ export function buatRuangan() {
 
     if (a > batasX) {
       tembok(
-        a - batasX, jh, t,
+        a - batasX,
+        jh,
+        t,
         (batasX + a) / 2,
         bawah + jh / 2,
         P + t / 2
@@ -236,52 +327,109 @@ export function buatRuangan() {
 
   if (batasX < L) {
     tembok(
-      L - batasX, jh, t,
+      L - batasX,
+      jh,
+      t,
       (L + batasX) / 2,
       bawah + jh / 2,
       P + t / 2
     );
   }
 
-  // Kayu di bawah dan di atas jendela.
+  // ==========================================================
+  // 8. PANEL KAYU BELAKANG
+  // ==========================================================
 
-  const lantaiBelakang = jumlah * tinggi;
+  const lebarPilarTengah = 1.00;
 
-  for (const x of posisiJendela) {
+  const batasPanelKiri =
+    L / 2 - lebarPilarTengah / 2;
+
+  const batasPanelKanan =
+    L / 2 + lebarPilarTengah / 2;
+
+  const marginPanel = 0.12;
+
+  // Dua kelompok panel kayu,
+  // dipisahkan oleh pilar putih di tengah.
+
+  const kelompokPanel = [
+    [marginPanel, batasPanelKiri],
+    [batasPanelKanan, L - marginPanel],
+  ];
+
+  for (const [a, b] of kelompokPanel) {
+    const w = b - a;
+    const x = (a + b) / 2;
+
+    // Panel kayu bawah jendela.
+
     tembok(
-      jw + 0.12,
+      w,
       bawah - lantaiBelakang,
-      0.025,
+      0.026,
       x,
       (bawah + lantaiBelakang) / 2,
-      P - 0.013,
+      P - 0.014,
       kayu
     );
 
+    // Panel kayu atas jendela.
+    // Menjadi latar belakang AC.
+
     tembok(
-      jw + 0.12,
+      w,
       T - atas,
-      0.025,
+      0.026,
       x,
       (T + atas) / 2,
-      P - 0.013,
+      P - 0.014,
       kayu
     );
   }
 
-  // DINDING KIRI DAN KANAN
+  // ==========================================================
+  // 9. PILAR PUTIH TENGAH
+  // ==========================================================
+
+  // Tempat pemasangan jam digital.
+  // Posisi tepat di tengah antara jendela 2 dan 3.
 
   tembok(
-    t, T, P,
-    -t / 2, T / 2, P / 2
+    lebarPilarTengah - 0.08,
+    T - lantaiBelakang,
+    0.075,
+    L / 2,
+    (T + lantaiBelakang) / 2,
+    P - 0.0375,
+    dinding
+  );
+
+  // ==========================================================
+  // 10. DINDING SAMPING
+  // ==========================================================
+
+  tembok(
+    t,
+    T,
+    P,
+    -t / 2,
+    T / 2,
+    P / 2
   );
 
   tembok(
-    t, T, P,
-    L + t / 2, T / 2, P / 2
+    t,
+    T,
+    P,
+    L + t / 2,
+    T / 2,
+    P / 2
   );
 
-  // PANEL DEKORATIF
+  // ==========================================================
+  // 11. PANEL DEKORATIF DAN LED
+  // ==========================================================
 
   const panel = buatPanelDinding();
 
@@ -291,26 +439,37 @@ export function buatRuangan() {
     panel.userData.setNyala?.(nyala);
   };
 
-  // PLAFON UTAMA
+  // ==========================================================
+  // 12. PLAFON UTAMA
+  // ==========================================================
 
   tembok(
-    L, t, P,
-    L / 2, T + t / 2, P / 2,
+    L,
+    t,
+    P,
+    L / 2,
+    T + t / 2,
+    P / 2,
     plafon
   );
 
-  // Lis plafon bagian samping.
+  // Lis plafon kanan dan kiri.
 
   for (const x of [0.24, L - 0.24]) {
     tembok(
-      0.48, 0.10, P,
-      x, T - 0.05, P / 2,
+      0.48,
+      0.10,
+      P,
+      x,
+      T - 0.05,
+      P / 2,
       plafon
     );
   }
 
-  // KORIDOR DI LUAR PINTU
-  // Terlihat melalui kaca tanpa menduplikasi pintu.
+  // ==========================================================
+  // 13. KORIDOR LUAR PINTU MASUK
+  // ==========================================================
 
   const keramik = buatMaterial({
     warna: 0xbca58b,
@@ -323,57 +482,102 @@ export function buatRuangan() {
   });
 
   tembok(
-    L, 0.04, 2.8,
-    L / 2, -0.02, -1.4,
+    L,
+    0.04,
+    2.8,
+    L / 2,
+    -0.02,
+    -1.4,
     nat
   );
 
   const tile = 0.45;
 
-  for (let x = tile / 2; x < L - tile / 2; x += tile) {
-    for (let z = -tile / 2; z > -2.8 + tile / 2; z -= tile) {
+  for (
+    let x = tile / 2;
+    x < L - tile / 2;
+    x += tile
+  ) {
+    for (
+      let z = -tile / 2;
+      z > -2.8 + tile / 2;
+      z -= tile
+    ) {
       tembok(
         tile - 0.009,
         0.012,
         tile - 0.009,
-        x, 0.006, z,
+        x,
+        0.006,
+        z,
         keramik
       );
     }
   }
 
+  // Atap koridor.
+
   tembok(
-    L, 0.12, 2.8,
-    L / 2, T - 0.10, -1.4,
+    L,
+    0.12,
+    2.8,
+    L / 2,
+    T - 0.10,
+    -1.4,
     plafon
   );
 
-  for (const x of [0.15, L / 2, L - 0.15]) {
+  // Pilar koridor.
+
+  for (const x of [
+    0.15,
+    L / 2,
+    L - 0.15,
+  ]) {
     tembok(
-      0.28, T, 0.28,
-      x, T / 2, -2.5,
+      0.28,
+      T,
+      0.28,
+      x,
+      T / 2,
+      -2.5,
       dinding
     );
   }
 
+  // ==========================================================
+  // 14. PEMANDANGAN LUAR PINTU
+  // ==========================================================
+
   const luar = new THREE.Mesh(
     new THREE.PlaneGeometry(L, 3.4),
+
     new THREE.MeshBasicMaterial({
       map: muatTekstur(
         'textures/ruangan/pohon-foto.jpg',
-        5, 1
+        5,
+        1
       ),
       side: THREE.DoubleSide,
     })
   );
 
-  luar.position.set(L / 2, 1.7, -3.4);
+  luar.position.set(
+    L / 2,
+    1.7,
+    -3.4
+  );
+
   luar.userData.pemandangan = true;
 
   ruangan.add(luar);
 
   return ruangan;
 }
+
+// ============================================================
+// POSISI LANTAI SETIAP BARIS
+// ============================================================
 
 export function posisiBaris(i) {
   return {

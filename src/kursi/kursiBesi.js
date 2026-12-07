@@ -24,6 +24,11 @@ import {
   WARNA,
 } from '../shared/materials.js';
 import { pipa } from '../shared/helpers.js';
+import {
+  tinggiLantaiAuditorium,
+  buatColliderAuditorium,
+  colliderBertabrakan,
+} from '../shared/layoutAuditorium.js';
 
 let teksturKursi = null;
 
@@ -507,118 +512,188 @@ export function aktifkanGeserKursi(kursi) {
   let animasi = null;
   let offset = null;
 
-  // menghitung arah pergeseran yang aman
   function cariOffset() {
     const {
       lebar,
       panjang,
     } = UKURAN.ruangan;
 
-    const {
-      jumlah,
-      kedalaman,
-    } = UKURAN.undakan;
+    const batasKursi =
+      buatColliderAuditorium(kursi);
 
-    const awalUndakan = UKURAN.areaDepan.kedalaman;
+    if (!batasKursi) {
+      return null;
+    }
 
-    const indeks = THREE.MathUtils.clamp(
-      Math.floor(
-        (posisiAwal.z - awalUndakan) / kedalaman
-      ),
+    const theta = kursi.rotation.y;
+
+    // Arah belakang mengikuti rotasi kursi.
+
+    const belakang = new THREE.Vector3(
+      Math.sin(theta),
       0,
-      jumlah - 1
+      Math.cos(theta)
     );
 
-    const batasBelakang =
-      indeks === jumlah - 1
-        ? panjang
-        : awalUndakan + (indeks + 1) * kedalaman;
+    // Arah samping mengikuti rotasi kursi.
 
-    kursi.updateWorldMatrix(true, true);
-
-    const batasKursi = new THREE.Box3()
-      .setFromObject(kursi);
-
-    const ruangBelakang = Math.max(
+    const samping = new THREE.Vector3(
+      Math.cos(theta),
       0,
-      batasBelakang - batasKursi.max.z - margin
+      -Math.sin(theta)
     );
 
-    // memeriksa apakah jalur pergeseran bebas
-    function aman(dx, dz) {
-      const tujuan = batasKursi.clone().translate(
-        new THREE.Vector3(dx, 0, dz)
-      );
+    const daftarCollider = [];
 
-      // batas kiri dan kanan ruangan
-      if (
-        tujuan.min.x < margin ||
-        tujuan.max.x > lebar - margin
-      ) {
-        return false;
-      }
-
-      // bounding box seluruh lintasan pergeseran
-      const lintasan = batasKursi.clone().union(tujuan);
-
-      if (!kursi.parent) {
-        return true;
-      }
-
-      // periksa furnitur lain dalam group kelas
+    if (kursi.parent) {
       for (const objek of kursi.parent.children) {
-        if (objek === kursi || !objek.visible) {
+        if (
+          objek === kursi ||
+          !objek.visible
+        ) {
           continue;
         }
 
-        const batasObjek = new THREE.Box3()
-          .setFromObject(objek);
+        const collider =
+          buatColliderAuditorium(objek);
 
-        if (
-          !batasObjek.isEmpty() &&
-          lintasan.intersectsBox(batasObjek)
-        ) {
-          return false;
+        if (collider) {
+          daftarCollider.push(collider);
+        }
+      }
+    }
+
+    // Memastikan kursi tetap berada
+    // pada undakan yang sama.
+
+    function masihDiUndakan(batas) {
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const x =
+            batas.x +
+            sx * batas.hx * batas.ux +
+            sz * batas.hz * batas.vx;
+
+          const z =
+            batas.z +
+            sx * batas.hx * batas.uz +
+            sz * batas.hz * batas.vz;
+
+          // Batas ruangan dan panel samping.
+
+          if (
+            x < 0.24 ||
+            x > lebar - 0.24 ||
+            z < margin ||
+            z > panjang - margin
+          ) {
+            return false;
+          }
+
+          for (const dz of [-margin, margin]) {
+            const tinggiLantai =
+              tinggiLantaiAuditorium(
+                x,
+                z + dz
+              );
+
+            if (
+              Math.abs(
+                tinggiLantai - posisiAwal.y
+              ) > 0.001
+            ) {
+              return false;
+            }
+          }
         }
       }
 
       return true;
     }
 
-    // prioritas pertama: geser ke belakang
-    const mundur = Math.min(
-      jarakGeser,
-      ruangBelakang
-    );
+    // Memeriksa seluruh lintasan pergeseran.
 
-    if (mundur >= 0.08 && aman(0, mundur)) {
-      return new THREE.Vector3(0, 0, mundur);
+    function aman(arah, jarak) {
+      const jumlahLangkah = Math.max(
+        1,
+        Math.ceil(jarak / 0.025)
+      );
+
+      for (
+        let i = 1;
+        i <= jumlahLangkah;
+        i++
+      ) {
+        const d =
+          jarak * i / jumlahLangkah;
+
+        const tujuan = {
+          ...batasKursi,
+
+          x:
+            batasKursi.x +
+            arah.x * d,
+
+          z:
+            batasKursi.z +
+            arah.z * d,
+        };
+
+        if (!masihDiUndakan(tujuan)) {
+          return false;
+        }
+
+        for (const collider of daftarCollider) {
+          if (
+            colliderBertabrakan(
+              tujuan,
+              collider
+            )
+          ) {
+            return false;
+          }
+        }
+      }
+
+      return true;
     }
 
-    // jika ruang belakang sempit, geser ke samping
-    const arahSamping =
-      posisiAwal.x < lebar / 2 ? -1 : 1;
+    // Prioritas pertama:
+    // geser ke belakang relatif terhadap kursi.
 
-    for (const arah of [arahSamping, -arahSamping]) {
-      if (aman(arah * jarakGeser, 0)) {
-        return new THREE.Vector3(
-          arah * jarakGeser,
-          0,
-          0
-        );
+    for (const jarak of [0.15, 0.12, 0.09]) {
+      if (aman(belakang, jarak)) {
+        return belakang.clone()
+          .multiplyScalar(jarak);
+      }
+    }
+
+    // Prioritas kedua:
+    // geser ke samping jika belakang sempit.
+
+    for (const arah of [1, -1]) {
+      const v = samping.clone()
+        .multiplyScalar(arah);
+
+      if (aman(v, jarakGeser)) {
+        return v.multiplyScalar(jarakGeser);
       }
     }
 
     return null;
   }
 
-  // interpolasi posisi kursi
+  // ========================================================
+  // ANIMASI SMOOTHSTEP
+  // ========================================================
+
   function animasikan(tujuan) {
     if (animasi !== null) {
       cancelAnimationFrame(animasi);
     }
 
     const dari = kursi.position.clone();
+
     const waktuMulai = performance.now();
 
     function update(waktu) {
@@ -628,8 +703,8 @@ export function aktifkanGeserKursi(kursi) {
         1
       );
 
-      // smoothstep easing
-      const easing = t * t * (3 - 2 * t);
+      const easing =
+        t * t * (3 - 2 * t);
 
       kursi.position.lerpVectors(
         dari,
@@ -638,9 +713,11 @@ export function aktifkanGeserKursi(kursi) {
       );
 
       if (t < 1) {
-        animasi = requestAnimationFrame(update);
+        animasi =
+          requestAnimationFrame(update);
       } else {
         kursi.position.copy(tujuan);
+
         animasi = null;
 
         if (!digeser) {
@@ -649,7 +726,8 @@ export function aktifkanGeserKursi(kursi) {
       }
     }
 
-    animasi = requestAnimationFrame(update);
+    animasi =
+      requestAnimationFrame(update);
   }
 
   kursi.userData.onClick = () => {
@@ -657,7 +735,6 @@ export function aktifkanGeserKursi(kursi) {
       offset = cariOffset();
     }
 
-    // tidak bergerak jika tidak ada ruang aman
     if (!offset) {
       return;
     }

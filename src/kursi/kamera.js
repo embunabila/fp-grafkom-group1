@@ -14,6 +14,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { UKURAN } from '../shared/ukuran.js';
+import {
+  tinggiLantaiAuditorium,
+  buatColliderAuditorium,
+  lingkaranMenyentuhCollider,
+} from '../shared/layoutAuditorium.js';
 
 const JARAK_AMAN = 0.25;
 const TINGGI_MATA = 1.65;
@@ -29,30 +34,20 @@ const KEHALUSAN_UNDAKAN = 12;
 // 1. PERHITUNGAN TINGGI LANTAI
 // ============================================================
 
-function tinggiLantai(z) {
-  const awalUndakan = UKURAN.areaDepan.kedalaman;
-
-  const {
-    jumlah,
-    tinggi,
-    kedalaman,
-  } = UKURAN.undakan;
-
-  if (z < awalUndakan) {
+function tinggiLantai(x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) {
+    console.error('Koordinat lantai tidak valid:', x, z);
     return 0;
   }
 
-  const indeks = Math.floor(
-    (z - awalUndakan) / kedalaman
-  );
+  const hasil = tinggiLantaiAuditorium(x, z);
 
-  const tingkat = THREE.MathUtils.clamp(
-    indeks + 1,
-    0,
-    jumlah
-  );
+  if (!Number.isFinite(hasil)) {
+    console.error('Tinggi lantai tidak valid:', hasil);
+    return 0;
+  }
 
-  return tingkat * tinggi;
+  return hasil;
 }
 
 // ============================================================
@@ -83,7 +78,7 @@ function batasiPosisiKamera(camera) {
 
   posisi.y = THREE.MathUtils.clamp(
     posisi.y,
-    tinggiLantai(posisi.z + JARAK_AMAN) + JARAK_AMAN,
+    tinggiLantai(posisi.x, posisi.z + JARAK_AMAN) + JARAK_AMAN,
     tinggiPlafon - JARAK_AMAN
   );
 
@@ -101,14 +96,11 @@ function ambilBoundingBox(kelas) {
   kelas.updateWorldMatrix(true, true);
 
   for (const objek of kelas.children) {
-    if (!objek.visible) {
-      continue;
-    }
+    const collider =
+      buatColliderAuditorium(objek);
 
-    const batas = new THREE.Box3().setFromObject(objek);
-
-    if (!batas.isEmpty()) {
-      daftar.push(batas);
+    if (collider) {
+      daftar.push(collider);
     }
   }
 
@@ -116,43 +108,31 @@ function ambilBoundingBox(kelas) {
 }
 
 // memeriksa apakah posisi pengguna bertabrakan
-function terjadiCollision(x, z, daftarCollider) {
-  const lantai = tinggiLantai(z);
+function terjadiCollision(
+  x,
+  z,
+  daftarCollider
+) {
+  const lantai = tinggiLantai(x, z);
+
   const bawah = lantai + 0.02;
   const atas = lantai + TINGGI_MATA;
 
   for (const batas of daftarCollider) {
-
-    // objek di atas atau di bawah tubuh pengguna
     if (
-      batas.max.y <= bawah ||
-      batas.min.y >= atas
+      batas.maxY <= bawah ||
+      batas.minY >= atas
     ) {
       continue;
     }
 
-    // titik terdekat pada bounding box
-    const dekatX = THREE.MathUtils.clamp(
-      x,
-      batas.min.x,
-      batas.max.x
-    );
-
-    const dekatZ = THREE.MathUtils.clamp(
-      z,
-      batas.min.z,
-      batas.max.z
-    );
-
-    const dx = x - dekatX;
-    const dz = z - dekatZ;
-
-    const jarakKuadrat =
-      dx * dx + dz * dz;
-
     if (
-      jarakKuadrat <
-      RADIUS_PENGGUNA * RADIUS_PENGGUNA
+      lingkaranMenyentuhCollider(
+        x,
+        z,
+        RADIUS_PENGGUNA,
+        batas
+      )
     ) {
       return true;
     }
@@ -279,7 +259,7 @@ export function buatKamera(renderer, kelas = null) {
     panjang - 1.6;
 
     const y = Math.min(
-      tinggiLantai(z) + TINGGI_MATA,
+      tinggiLantai(x, z) + TINGGI_MATA,
       tinggiPlafon - JARAK_AMAN
     );
 
@@ -580,7 +560,7 @@ export function buatKamera(renderer, kelas = null) {
     // ==========================================================
 
     const targetY = Math.min(
-      tinggiLantai(posisi.z) + TINGGI_MATA,
+      tinggiLantai(posisi.x, posisi.z) + TINGGI_MATA,
       tinggiPlafon - JARAK_AMAN
     );
 
