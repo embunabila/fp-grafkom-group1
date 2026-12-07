@@ -24,15 +24,24 @@
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 
-const INTENSITAS_SIANG = 2.0;   // kalau kelas terlalu terang saat digabung → kecilkan di sini (Aturan 8)
+const INTENSITAS_SIANG = 1.45;   // kalau kelas terlalu terang saat digabung → kecilkan di sini (Aturan 8)
 
 export function buatCahayaJendela() {
   const grup = new THREE.Group();
   const { lebar, panjang, tinggiPlafon } = UKURAN.ruangan;
 
   const matahari = new THREE.DirectionalLight(0xfff1d6, INTENSITAS_SIANG);
-  matahari.position.set(lebar + 7, 6.5, panjang * 0.4);        // di luar jendela kanan, agak tinggi
-  matahari.target.position.set(lebar * 0.3, 0, panjang * 0.6); // mengarah ke tengah-kiri kelas
+  matahari.position.set(
+    lebar * 0.65,
+    6.5,
+    panjang + 7
+  );
+
+  matahari.target.position.set(
+    lebar * 0.5,
+    0.5,
+    panjang * 0.35
+  );
 
   matahari.castShadow = true;
   matahari.shadow.mapSize.set(2048, 2048);

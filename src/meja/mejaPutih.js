@@ -1,54 +1,257 @@
-// ============================================================
-// 🪑 MEJAPUTIH.JS — PEMILIK: NUHA
-// ------------------------------------------------------------
-// Membuat SATU meja panjang putih (meja mahasiswa di area undakan).
-// Diperbanyak per baris di tataLetak/susunKelas.js (Nayla).
-//
-// Titik pusat: tengah bawah meja, di lantai.
-// Arah: panel putih ada di sisi DEPAN (-Z, menghadap papan tulis),
-//       mahasiswa duduk di sisi +Z.
-//
-// Isi:
-//   • daun meja kayu (tekstur kayu.jpg)
-//   • panel putih di depan, menggantung (ada CELAH di bawahnya)
-//   • rangka besi kotak: 2 kaki-U + palang penyambung (komponenMeja.js)
-//
-// Ukuran → shared/ukuran.js (mejaPutih).
-//
-// TODO:
-//   🔴 [x] Ukuran dari ukuran.js
-//   🔴 [x] Tekstur kayu daun meja + panel putih
-//   🟠 [x] Rangka besi + celah di bawah panel putih
-//   🟠 [ ] Cocokkan bentuk rangka dengan foto asli (kalau beda, ubah buatRangkaMeja)
-// ============================================================
-
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
 import { UKURAN } from '../shared/ukuran.js';
 import { box } from '../shared/helpers.js';
-import { bahanKayu, bahanPutih, bahanBesi, buatRangkaMeja } from './komponenMeja.js';
+import { buatMaterial, muatTekstur } from '../shared/materials.js';
+import { buatRangkaMeja } from './komponenMeja.js';
 
-export function buatMejaPutih() {
+function buatSoketDinding() {
+  const grup = new THREE.Group();
+
+  const putih = buatMaterial({
+    warna: 0xf5f5f0,
+    roughness: 0.35,
+  });
+
+  const cekungan = buatMaterial({
+    warna: 0xc6cac7,
+    roughness: 0.55,
+  });
+
+  const gelap = buatMaterial({
+    warna: 0x303532,
+    roughness: 0.85,
+  });
+
+  const besi = buatMaterial({
+    warna: 0xb7bab6,
+    metalness: 0.65,
+    roughness: 0.4,
+  });
+
+  // Pelat stopkontak dengan sudut membulat.
+
+  const plate = new THREE.Mesh(
+    new RoundedBoxGeometry(
+      0.085, 0.085, 0.014,
+      3, 0.009
+    ),
+    putih
+  );
+
+  grup.add(plate);
+
+  function bulat(r, depth, mat, x, y, z) {
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        r, r, depth, 24
+      ),
+      mat
+    );
+
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(x, y, z);
+
+    grup.add(mesh);
+
+    return mesh;
+  }
+
+  // Cekungan bulat tipe stopkontak Eropa.
+
+  bulat(
+    0.028, 0.002,
+    cekungan,
+    0, 0, 0.008
+  );
+
+  bulat(
+    0.024, 0.002,
+    putih,
+    0, 0, 0.0095
+  );
+
+  // Dua lubang pin.
+
+  for (const x of [-0.012, 0.012]) {
+    bulat(
+      0.0038, 0.002,
+      gelap,
+      x, 0, 0.011
+    );
+  }
+
+  // Kontak grounding.
+
+  for (const y of [-0.021, 0.021]) {
+    grup.add(
+      box(
+        0.011, 0.004, 0.003,
+        besi,
+        0, y, 0.011
+      )
+    );
+  }
+
+  return grup;
+}
+
+export function buatMejaPutih(
+  panjangMeja = UKURAN.mejaPutih.panjang,
+  jumlahKursi = UKURAN.mejaPutih.jumlahKursi,
+  jarakKursi = UKURAN.kursi.jarak
+) {
   const meja = new THREE.Group();
+
   const {
-    panjang, kedalaman, tinggi, tebalDaun,
-    tinggiPanel = 0.5, tebalPanel = 0.03, tebalRangka = 0.04,
+    kedalaman: d,
+    tinggi: h,
+    tebalDaun: t,
+    tebalRangka = 0.04,
   } = UKURAN.mejaPutih;
 
-  const kayu = bahanKayu(panjang, kedalaman);
-  const putih = bahanPutih();
-  const besi = bahanBesi();
+  const w = panjangMeja;
 
-  // daun meja
-  meja.add(box(panjang, tebalDaun, kedalaman, kayu, 0, tinggi - tebalDaun / 2, 0));
+  const kayu = buatMaterial({
+    warna: 0xffffff,
+    roughness: 0.38,
+  });
 
-  // panel putih di depan (-Z): menggantung dari bawah daun → ada celah ke lantai
-  meja.add(box(panjang - 0.1, tinggiPanel, tebalPanel, putih,
-    0, tinggi - tebalDaun - tinggiPanel / 2, -kedalaman / 2 + tebalPanel / 2 + 0.01));
+  kayu.map = muatTekstur(
+    'textures/ruangan/meja-foto.jpg',
+    Math.max(1, w / 1.2),
+    1
+  );
 
-  // rangka besi
-  meja.add(buatRangkaMeja({ panjang, kedalaman, tinggi, tebalDaun, tebal: tebalRangka, material: besi }));
+  kayu.map.anisotropy = 8;
 
-  // supaya klik.js menyorot meja ini saat mouse di atasnya (flag boolean → ikut ter-copy saat clone)
+  const putih = buatMaterial({
+    warna: 0xf4f2e9,
+    roughness: 0.48,
+  });
+
+  const rangkaPutih = buatMaterial({
+    warna: 0xf4f4ef,
+    metalness: 0.08,
+    roughness: 0.46,
+  });
+
+  const jumlahSegmen = Math.ceil(jumlahKursi / 3);
+  const lebarSegmen = w / jumlahSegmen;
+
+  const tinggiPanel = h - t - 0.085;
+
+  for (let i = 0; i < jumlahSegmen; i++) {
+    const x = -w / 2 + (i + 0.5) * lebarSegmen;
+
+    // Daun meja per segmen.
+
+    meja.add(
+      box(
+        lebarSegmen - 0.003,
+        t,
+        d,
+        kayu,
+        x, h - t / 2, 0
+      )
+    );
+
+    // Panel depan putih.
+
+    meja.add(
+      box(
+        lebarSegmen - 0.005,
+        tinggiPanel,
+        0.025,
+        putih,
+        x,
+        0.085 + tinggiPanel / 2,
+        -d / 2 + 0.035
+      )
+    );
+
+    // Rangka meja, bukan satu rangka panjang yang ditarik.
+
+    const rangka = buatRangkaMeja({
+      panjang: lebarSegmen,
+      kedalaman: d,
+      tinggi: h,
+      tebalDaun: t,
+      tebal: tebalRangka,
+      material: rangkaPutih,
+    });
+
+    rangka.position.x = x;
+
+    meja.add(rangka);
+  }
+
+  // BILAH KAYU VERTIKAL DI DEPAN DAUN MEJA
+  // Tempat stopkontak seperti pada foto asli.
+
+  const tinggiBilah = 0.125;
+  const tebalBilah = 0.038;
+  const zBilah = -d / 2 + 0.035;
+
+  for (let i = 0; i < jumlahSegmen; i++) {
+    const x = -w / 2 + (i + 0.5) * lebarSegmen;
+
+    meja.add(
+      box(
+        lebarSegmen - 0.004,
+        tinggiBilah,
+        tebalBilah,
+        kayu,
+        x,
+        h + tinggiBilah / 2,
+        zBilah
+      )
+    );
+  }
+
+  // Satu stopkontak untuk setiap tempat duduk.
+
+  const contohSoket = buatSoketDinding();
+
+  for (let i = 0; i < jumlahKursi; i++) {
+    const x =
+      (i - (jumlahKursi - 1) / 2) * jarakKursi;
+
+    const soket = contohSoket.clone();
+
+    soket.position.set(
+      x,
+      h + tinggiBilah / 2,
+      zBilah + tebalBilah / 2 + 0.007
+    );
+
+    meja.add(soket);
+  }
+
+  // Selang kabel putih melengkung di bawah bilah.
+
+  for (const sisi of [-1, 1]) {
+    const x = sisi * (w / 2 - 0.10);
+
+    const path = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, h - 0.03, -d / 2 + 0.03),
+      new THREE.Vector3(x, h - 0.11, -d / 2 + 0.01),
+      new THREE.Vector3(x, h - 0.15, -d / 2 + 0.06),
+      new THREE.Vector3(x, h - 0.13, -d / 2 + 0.10),
+    ]);
+
+    const kabel = new THREE.Mesh(
+      new THREE.TubeGeometry(
+        path, 16, 0.013, 8, false
+      ),
+      rangkaPutih
+    );
+
+    meja.add(kabel);
+  }
+
   meja.userData.bisaDisorot = true;
+
   return meja;
 }

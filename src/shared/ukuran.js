@@ -34,13 +34,14 @@ export const UKURAN = {
     lebar: 1.2,         // lorong tengah di antara 2 meja
   },
   pintu: {
-    lebar: 0.9,
-    tinggi: 2.1,
+    lebar: 2.15,
+    tinggi: 2.55,
   },
+
   jendela: {
-    lebar: 1.6,
-    tinggi: 1.4,
-    tinggiDariLantai: 1.0,
+    lebar: 4.2,
+    tinggi: 0.82,
+    tinggiDariLantai: 1.93,
     jumlah: 3,
   },
 
@@ -103,7 +104,7 @@ export const UKURAN = {
     kedalamanRak: 0.35,
   },
   papanTulis: {
-    lebar: 3.3,             // lebar total (2 lembar kaca) — perkiraan dari foto IMG_3847
+    lebar: 5.4,             // lebar total (2 lembar kaca) — perkiraan dari foto IMG_3847
     tinggi: 1.0,
     tinggiDariLantai: 0.95, // tepi bawah kaca dari lantai (sejajar bawah TV)
     jumlahPanel: 2,         // kaca terdiri dari 2 lembar, ada sambungan di tengah

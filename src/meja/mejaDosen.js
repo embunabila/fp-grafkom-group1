@@ -35,8 +35,8 @@
 
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
-import { bahanPutih } from './komponenMeja.js';
-
+import { bahanPutih, bahanKayu } from './komponenMeja.js';
+import { box } from '../shared/helpers.js';
 // Shape bekerja di bidang (x, y), sedangkan kita menggambar denah (x, z).
 // Setelah diputar -90° di sumbu X, titik (x, y) jadi (x, z = -y). Jadi y = -z.
 const titik = (shape, fn, x, z, cx, cz) =>
@@ -120,6 +120,23 @@ export function buatMejaDosen() {
   );
   badan.position.set(0, jarakLantai, -inset / 2);   // geser supaya sisi belakang tetap rata dengan daun
   meja.add(badan);
+
+  const panelKayu = bahanKayu(
+    panjang,
+    kedalaman
+  );
+
+  meja.add(
+    box(
+      panjang - radiusSudut * 2 - 0.10,
+      tinggi * 0.57,
+      0.016,
+      panelKayu,
+      0,
+      tinggi * 0.49,
+      kedalaman / 2 - 0.022
+    )
+  );
 
   meja.userData.bisaDisorot = true;
   return meja;

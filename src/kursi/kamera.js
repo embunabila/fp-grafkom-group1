@@ -270,8 +270,13 @@ export function buatKamera(renderer, kelas = null) {
   // ==========================================================
 
   function posisiAwalJalan() {
-    const x = lebar / 2;
-    const z = panjang - 1.6;
+    const x =
+    kelas?.userData.spawnJalan?.x ??
+    lebar / 2;
+
+  const z =
+    kelas?.userData.spawnJalan?.z ??
+    panjang - 1.6;
 
     const y = Math.min(
       tinggiLantai(z) + TINGGI_MATA,

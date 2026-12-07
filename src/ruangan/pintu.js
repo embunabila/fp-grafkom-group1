@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial } from '../shared/materials.js';
@@ -7,177 +6,312 @@ import { box } from '../shared/helpers.js';
 export function buatPintu() {
   const pintu = new THREE.Group();
 
-  const { lebar, tinggi } = UKURAN.pintu;
+  const {
+    lebar: W,
+    tinggi: H,
+  } = UKURAN.pintu;
 
-  // Material aluminium silver
   const aluminium = buatMaterial({
-    warna: 0xd0d5d5,
-    roughness: 0.4,
+    warna: 0xc9ceca,
     metalness: 0.45,
+    roughness: 0.36,
   });
 
-  const aluminiumGelap = buatMaterial({
-    warna: 0x858b8c,
-    roughness: 0.4,
-    metalness: 0.5,
+  const orange = buatMaterial({
+    warna: 0xd9502e,
+    roughness: 0.48,
   });
 
-  // Material kaca transparan
-  const kaca = new THREE.MeshStandardMaterial({
-    color: 0xc5dce5,
-    roughness: 0.15,
-    metalness: 0.1,
+  const handleMat = buatMaterial({
+    warna: 0x555b5c,
+    metalness: 0.75,
+    roughness: 0.25,
+  });
+
+  const kaca = new THREE.MeshPhysicalMaterial({
+    color: 0xe3f3f1,
     transparent: true,
-    opacity: 0.32,
-    side: THREE.DoubleSide,
+    opacity: 0.14,
+    roughness: 0.08,
+    clearcoat: 1,
     depthWrite: false,
+    side: THREE.DoubleSide,
   });
 
-  const tebalFrame = 0.035;
-  const lebarDaun = lebar / 2;
-  const tinggiDaun = tinggi - tebalFrame * 2;
+  const frost = new THREE.MeshStandardMaterial({
+    color: 0xe4f0eb,
+    transparent: true,
+    opacity: 0.78,
+    roughness: 0.8,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
 
-  // ==========================================================
-  // FRAME LUAR
-  // ==========================================================
+  const samping = 0.25;
+  const transom = 0.30;
 
-  // Sisi kiri
-  pintu.add(box(
-    tebalFrame, tinggi, 0.055,
-    aluminium,
-    tebalFrame / 2, tinggi / 2, 0
-  ));
+  const tinggiDaun = H - transom - 0.14;
+  const lebarOrange = 0.12;
 
-  // Sisi kanan
-  pintu.add(box(
-    tebalFrame, tinggi, 0.055,
-    aluminium,
-    lebar - tebalFrame / 2, tinggi / 2, 0
-  ));
+  const kiri = samping + lebarOrange;
+  const kanan = W - samping - lebarOrange;
 
-  // Bagian atas
-  pintu.add(box(
-    lebar, tebalFrame, 0.055,
-    aluminium,
-    lebar / 2, tinggi - tebalFrame / 2, 0
-  ));
+  const lebarBukaan = kanan - kiri;
+  const lebarDaun = lebarBukaan / 2 - 0.007;
 
-  // Bagian bawah
-  pintu.add(box(
-    lebar, tebalFrame, 0.055,
-    aluminium,
-    lebar / 2, tebalFrame / 2, 0
-  ));
+  function kacaPlane(parent, w, h, x, y, z, mat) {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      mat
+    );
 
-  // ==========================================================
-  // DAUN PINTU KACA
-  // ==========================================================
+    mesh.position.set(x, y, z);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
 
-  function buatDaun(lebarPanel) {
+    parent.add(mesh);
+
+    return mesh;
+  }
+
+  // Bingkai luar aluminium.
+
+  for (const x of [0.018, W - 0.018]) {
+    pintu.add(
+      box(
+        0.036, H, 0.075,
+        aluminium,
+        x, H / 2, 0
+      )
+    );
+  }
+
+  pintu.add(
+    box(
+      W, 0.04, 0.075,
+      aluminium,
+      W / 2, H - 0.02, 0
+    )
+  );
+
+  // Kaca samping kiri dan kanan.
+
+  for (const x of [
+    samping / 2,
+    W - samping / 2,
+  ]) {
+    kacaPlane(
+      pintu,
+      samping - 0.045,
+      H - 0.08,
+      x, H / 2, 0,
+      kaca
+    );
+  }
+
+  // Kaca di atas pintu.
+
+  kacaPlane(
+    pintu,
+    W - samping * 2,
+    transom - 0.035,
+    W / 2,
+    H - transom / 2,
+    0,
+    kaca
+  );
+
+  // Frame oranye berbentuk U, bukan kotak solid.
+
+  for (const x of [
+    samping + lebarOrange / 2,
+    W - samping - lebarOrange / 2,
+  ]) {
+    pintu.add(
+      box(
+        lebarOrange,
+        H - transom,
+        0.095,
+        orange,
+        x,
+        (H - transom) / 2,
+        0.025
+      )
+    );
+  }
+
+  pintu.add(
+    box(
+      W - samping * 2,
+      0.14,
+      0.095,
+      orange,
+      W / 2,
+      H - transom - 0.07,
+      0.025
+    )
+  );
+
+  // Pembatas horizontal aluminium.
+
+  pintu.add(
+    box(
+      W,
+      0.035,
+      0.065,
+      aluminium,
+      W / 2,
+      H - transom + 0.017,
+      0
+    )
+  );
+
+  function buatDaun(arah) {
     const daun = new THREE.Group();
 
-    // Kaca utama
-    const panel = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        lebarPanel - 0.05,
-        tinggiDaun - 0.05,
-        0.012
-      ),
+    const center = arah * lebarDaun / 2;
+
+    kacaPlane(
+      daun,
+      lebarDaun,
+      tinggiDaun - 0.035,
+      center,
+      tinggiDaun / 2,
+      0,
       kaca
     );
 
-    panel.position.set(
-      0,
-      tinggiDaun / 2,
-      0
+    // Bagian tengah kaca buram.
+
+    const bidangFrost = kacaPlane(
+      daun,
+      lebarDaun - 0.015,
+      0.96,
+      center,
+      tinggiDaun * 0.48,
+      0.009,
+      frost
     );
 
-    daun.add(panel);
+    bidangFrost.renderOrder = 2;
 
-    // Frame vertikal
-    for (const x of [
-      -lebarPanel / 2,
-      lebarPanel / 2,
+    // Garis frosting horizontal.
+
+    for (const y of [
+      tinggiDaun * 0.48 + 0.51,
+      tinggiDaun * 0.48 + 0.56,
+      tinggiDaun * 0.48 - 0.52,
     ]) {
-      daun.add(box(
-        0.025,
-        tinggiDaun,
-        0.045,
-        aluminium,
-        x,
-        tinggiDaun / 2,
-        0
-      ));
-    }
-
-    // Frame horizontal
-    for (const y of [0, tinggiDaun]) {
-      daun.add(box(
-        lebarPanel,
-        0.025,
-        0.045,
-        aluminium,
-        0,
+      kacaPlane(
+        daun,
+        lebarDaun - 0.015,
+        0.017,
+        center,
         y,
-        0
-      ));
+        0.01,
+        frost
+      );
     }
 
-    // Handle vertikal
-    const handle = new THREE.Mesh(
-      new THREE.CylinderGeometry(
-        0.012,
-        0.012,
-        0.28,
-        16
-      ),
-      aluminiumGelap
-    );
+    // Handle dekat sambungan kedua daun.
 
-    handle.position.set(
-      0,
-      tinggiDaun * 0.52,
-      0.045
-    );
+    const hx = arah * (lebarDaun - 0.09);
 
-    daun.add(handle);
+    for (const z of [-0.032, 0.032]) {
+      daun.add(
+        box(
+          0.025, 0.52, 0.025,
+          handleMat,
+          hx,
+          tinggiDaun * 0.51,
+          z
+        )
+      );
+
+      for (const dy of [-0.22, 0.22]) {
+        daun.add(
+          box(
+            0.025, 0.025, 0.060,
+            handleMat,
+            hx,
+            tinggiDaun * 0.51 + dy,
+            0
+          )
+        );
+      }
+    }
+
+    // Engsel kaca.
+
+    for (const y of [0.035, tinggiDaun - 0.035]) {
+      daun.add(
+        box(
+          0.09, 0.065, 0.04,
+          aluminium,
+          arah * 0.045,
+          y,
+          0
+        )
+      );
+    }
 
     return daun;
   }
 
-  // ==========================================================
-  // ENGSEL DAN PIVOT
-  // ==========================================================
-
   const pivotKiri = new THREE.Group();
   const pivotKanan = new THREE.Group();
 
-  pivotKiri.position.set(
-    tebalFrame,
-    tebalFrame,
-    0
-  );
+  pivotKiri.position.set(kiri, 0.018, 0);
+  pivotKanan.position.set(kanan, 0.018, 0);
 
-  pivotKanan.position.set(
-    lebar - tebalFrame,
-    tebalFrame,
-    0
-  );
+  pivotKiri.add(buatDaun(1));
+  pivotKanan.add(buatDaun(-1));
 
   pintu.add(pivotKiri, pivotKanan);
 
-  const daunKiri = buatDaun(lebarDaun);
-  daunKiri.position.x = lebarDaun / 2 - tebalFrame;
+  // EXIT SIGN DENGAN TEKS
 
-  const daunKanan = buatDaun(lebarDaun);
-  daunKanan.position.x = -lebarDaun / 2 + tebalFrame;
+  const canvas = document.createElement('canvas');
 
-  pivotKiri.add(daunKiri);
-  pivotKanan.add(daunKanan);
+  canvas.width = 512;
+  canvas.height = 160;
 
-  // ==========================================================
-  // ANIMASI BUKA DAN TUTUP
-  // ==========================================================
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#226b45';
+  ctx.fillRect(0, 0, 512, 160);
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(8, 8, 496, 144);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 94px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('EXIT', 256, 83);
+
+  const texture = new THREE.CanvasTexture(canvas);
+
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const exit = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.27, 0.085),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide,
+    })
+  );
+
+  exit.position.set(
+    W / 2,
+    H - transom - 0.07,
+    0.077
+  );
+
+  pintu.add(exit);
+
+  // ANIMASI BUKA / TUTUP
 
   let terbuka = false;
   let animasi = null;
@@ -189,40 +323,37 @@ export function buatPintu() {
       cancelAnimationFrame(animasi);
     }
 
-    const awalKiri = pivotKiri.rotation.y;
-    const awalKanan = pivotKanan.rotation.y;
+    const a = pivotKiri.rotation.y;
+    const b = pivotKanan.rotation.y;
 
-    const targetKiri = terbuka ? -Math.PI / 2 : 0;
-    const targetKanan = terbuka ? Math.PI / 2 : 0;
+    const targetA = terbuka ? -Math.PI / 2 : 0;
+    const targetB = terbuka ? Math.PI / 2 : 0;
 
-    const waktuMulai = performance.now();
-    const durasi = 650;
+    const mulai = performance.now();
 
-    function gerakkan(waktu) {
-      const progress = Math.min(
-        (waktu - waktuMulai) / durasi,
+    function update(waktu) {
+      const t = THREE.MathUtils.clamp(
+        (waktu - mulai) / 650,
+        0,
         1
       );
 
-      const easing =
-        progress < 0.5
-          ? 2 * progress * progress
-          : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+      const e = t * t * (3 - 2 * t);
 
       pivotKiri.rotation.y =
-        awalKiri + (targetKiri - awalKiri) * easing;
+        THREE.MathUtils.lerp(a, targetA, e);
 
       pivotKanan.rotation.y =
-        awalKanan + (targetKanan - awalKanan) * easing;
+        THREE.MathUtils.lerp(b, targetB, e);
 
-      if (progress < 1) {
-        animasi = requestAnimationFrame(gerakkan);
+      if (t < 1) {
+        animasi = requestAnimationFrame(update);
       } else {
         animasi = null;
       }
     }
 
-    animasi = requestAnimationFrame(gerakkan);
+    animasi = requestAnimationFrame(update);
   };
 
   return pintu;
