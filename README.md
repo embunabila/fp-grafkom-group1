@@ -4,7 +4,6 @@ Group 1: Nayla, Nuha, Della, Embun
 
 This program renders classroom IF-105 of the Informatics Department as an explorable 3D scene in the browser. It is built with three.js and Vite. The shape and dimensions of the room are based on our own photos and on-site measurements.
 
-Live demo: [add GitHub Pages link]
 Presentation and demo video: [add video link]
 
 ## Running the project
@@ -25,7 +24,7 @@ npm run build
 npm run preview
 ```
 
-Note: opening `index.html` directly (double-click) does not work, because browsers block loading textures from local files. Always run it with `npm run dev` or use the live demo link.
+Note: opening `index.html` directly (double-click) does not work, because browsers block loading textures from local files. Always run it with `npm run dev`.
 
 ## Controls
 
@@ -84,14 +83,16 @@ All dimensions are stored in `src/shared/ukuran.js`. Changing a value there upda
 
 ## Team contributions
 
-| Member | Contribution |
-|---|---|
-| Nayla | Room (floor, walls, ceiling, doors, windows, AC), ceiling lamps, initial classroom layout, `main.js` |
-| Nuha | Student desks, brown desk with power sockets, curved lecturer desk, desk textures, window sunlight, click and hover highlight system |
-| Della | Student chair, lecturer chair, office chair (textures, bump map, chrome reflection), base lighting and day/night mode, orbit camera and walk mode with collision, chair sliding, photo textures for the room, auditorium layout |
-| Embun | TV with stand, glass whiteboard, UI panel, TV slide display, applying the measured dimensions to the model (tiers, steps, object positions), merging on GitHub |
+Each member was responsible for one area of the project. The work also overlapped: members often helped with and refined each other's parts, especially when combining everything into one scene.
 
-[Review this table together before submission.]
+| Member | Area of responsibility |
+|---|---|
+| Nayla | The room and its layout: tiered floor, walls, ceiling, doors, windows, ceiling lamps, placing all objects in the classroom |
+| Nuha | Furniture: student desks, brown desk, curved lecturer desk, desk textures, sunlight from the windows, click and hover system |
+| Della | Seating and navigation: all chairs and their textures, base lighting, day / night mode, orbit camera and walk mode with collision |
+| Embun | Front of the room and interface: TV with slides, whiteboard, monitor, AC, UI panel, applying the measured dimensions |
+
+All members: photographing and measuring the classroom, testing the combined program, and preparing the presentation and video.
 
 ## Asset credits
 
