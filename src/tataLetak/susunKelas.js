@@ -31,6 +31,7 @@ import {
   AUDITORIUM,
   layoutAuditorium,
   posisiFurniturAuditorium,
+  tinggiTingkat,
 } from '../shared/layoutAuditorium.js';
 
 export function susunKelas() {
@@ -71,17 +72,21 @@ const contohMeja = kelompok.map(k =>
 
 const posisiMejaLokal = 0.35;
 
+// Celah kecil (3 cm) supaya meja + kursi muat di undakan asli (1.21 m),
+// yang di kelompok samping jadi lebih sempit karena tepinya miring.
 const jarakKursiDariMeja =
   UKURAN.mejaPutih.kedalaman / 2 +
   UKURAN.kursi.kedalaman / 2 +
-  0.10;
+  0.03;
 
 // ==========================================================
-// MEMASANG 6 BARIS MEJA DAN KURSI
+// MEMASANG 5 BARIS MEJA DAN KURSI (1 di lantai bawah + 4 undakan)
 // ==========================================================
 
+// baris = -1 → baris paling depan, di lantai paling bawah (y = 0)
+// baris = 0..3 → di atas undakan 1..4
 for (
-  let baris = 0;
+  let baris = -1;
   baris < UKURAN.undakan.jumlah;
   baris++
 ) {
@@ -188,8 +193,8 @@ kelas.userData.spawnJalan = {
   // Dua TV di sebelah papan tulis.
 
   for (const x of [
-    tengahKelas - 3.9,
-    tengahKelas + 3.9,
+    tengahKelas - 3.4,   // papan 4.13 m + TV 2.45 m → TV pas di samping papan
+    tengahKelas + 3.4,
   ]) {
     const tv = buatTV();
 
@@ -199,13 +204,19 @@ kelas.userData.spawnJalan = {
   }
 
   // Meja dosen.
+  // Dari foto (IMG_3847 & foto depan): meja dosen ada di depan bagian
+  // KIRI papan tulis (dilihat dari kursi mahasiswa), dekat dinding papan,
+  // dengan ruang jalan ±1 m sebelum baris mahasiswa paling depan.
+
+  const xDosen = tengahKelas - 1.5;
+  const zMejaDosen = 1.3;                 // tepi depan meja ±1.65 m dari dinding papan
 
   const mejaDosen = buatMejaDosen();
 
   mejaDosen.position.set(
-    tengahKelas,
+    xDosen,
     0,
-    2.0
+    zMejaDosen
   );
 
   kelas.add(mejaDosen);
@@ -216,21 +227,21 @@ kelas.userData.spawnJalan = {
   const monitor = buatMonitor();
 
   monitor.position.set(
-    tengahKelas,
+    xDosen,
     UKURAN.mejaDosen.tinggi,
-    1.95
+    zMejaDosen - 0.05
   );
 
   kelas.add(monitor);
 
-  // Kursi oranye dosen.
+  // Kursi oranye dosen: di antara meja dosen dan dinding papan.
 
   const kursiDosen = buatKursiOranye();
 
   kursiDosen.position.set(
-    tengahKelas,
+    xDosen,
     0,
-    1.3
+    zMejaDosen - 0.7
   );
 
   kursiDosen.rotation.y = Math.PI;
@@ -276,7 +287,7 @@ for (const x of posisiJendela) {
 
   jendela.position.set(
     x,
-    UKURAN.jendela.tinggiDariLantai,
+    tinggiTingkat(UKURAN.undakan.jumlah) + UKURAN.jendela.tinggiDariLantaiBelakang,
     panjang - 0.04
   );
 

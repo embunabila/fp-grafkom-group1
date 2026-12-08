@@ -6,11 +6,13 @@ import { UKURAN } from './ukuran.js';
 // ============================================================
 
 export const AUDITORIUM = {
-  sudut: 20,
+  // 18° (bukan 20°): dengan ruangan asli 13.82 m, sudut 20° membuat
+  // ujung meja samping menabrak panel dinding.
+  sudut: 18,
   jumlahKursi: [5, 10, 5],
-  jarakKursi: 0.68,
-  jarakLorong: 1.08,
-  marginUjungMeja: 0.26,
+  jarakKursi: UKURAN.kursi.jarak,      // 0.55 (diukur)
+  jarakLorong: UKURAN.lorong.lebar,    // 1.1 (diukur)
+  marginUjungMeja: 0.06,               // sisa meja di luar kursi paling ujung
   geserSisiKeDalam: 0.10,
 };
 
@@ -130,9 +132,7 @@ export function posisiFurniturAuditorium(
       lokalX * cos +
       lokalZ * sin,
 
-    y:
-      (baris + 1) *
-      UKURAN.undakan.tinggi,
+    y: tinggiTingkat(baris + 1),
 
     z:
       zUndakan(kelompok.x, baris) -
@@ -147,7 +147,65 @@ export function posisiFurniturAuditorium(
 // TINGGI LANTAI PADA POSISI X DAN Z
 // ============================================================
 
+// ============================================================
+// ANAK TANGGA DI LORONG
+// ------------------------------------------------------------
+// Tiap undakan naik 20 cm lewat 2 anak tangga @10 cm:
+// lantai bawah → 1 kotak anak tangga (10 cm) → lantai undakan (20 cm).
+// Kotak anak tangga ada di depan tepi undakan, di tengah kedua lorong.
+// ============================================================
+
+// Tinggi lantai di tingkat ke-n (0 = lantai paling bawah, n = di atas undakan ke-n).
+// Tinggi tiap undakan boleh berbeda (lihat UKURAN.undakan.tinggi).
+export function tinggiTingkat(n) {
+  const t = UKURAN.undakan.tinggi;
+  let y = 0;
+  for (let i = 0; i < n && i < t.length; i++) y += t[i];
+  return y;
+}
+
+// Cekungan anak tangga di lorong untuk undakan ke-i (null kalau undakan
+// cukup 1 langkah). Hasil: posisi tengah kedua lorong + jumlah level cekung.
+export function cekunganUndakan(i) {
+  const { tinggi: tStep, kedalaman: dStep, lebarCekungan } = UKURAN.anakTangga;
+  const tinggi = UKURAN.undakan.tinggi[i] || 0;
+  const langkah = Math.round(tinggi / tStep);
+  if (langkah < 2) return null;
+
+  const { batasKiri, batasKanan } = layoutAuditorium();
+  return {
+    xs: [batasKiri, batasKanan],
+    lebar: lebarCekungan,
+    level: langkah - 1,          // jumlah lantai cekung (20 cm → 1)
+    kedalaman: dStep,
+    tStep,
+  };
+}
+
 export function tinggiLantaiAuditorium(x, z) {
+  const y = tinggiUndakanSaja(x, z);
+
+  // Apakah titik ada di dalam cekungan anak tangga?
+  for (let i = 0; i < UKURAN.undakan.jumlah; i++) {
+    const c = cekunganUndakan(i);
+    if (!c) continue;
+    for (const xc of c.xs) {
+      if (Math.abs(x - xc) > c.lebar / 2) continue;
+      const zTepi = zUndakan(xc, i);
+      const zBelakang = zTepi + c.level * c.kedalaman;
+      if (z >= zBelakang) continue;
+      if (y < tinggiTingkat(i + 1) - 1e-6) continue;   // masih di depan undakan ini
+      const k = Math.min(
+        c.level,
+        Math.max(1, Math.floor((z - zTepi) / c.kedalaman) + 1)
+      );
+      return tinggiTingkat(i) + k * c.tStep;
+    }
+  }
+  return y;
+}
+
+function tinggiUndakanSaja(x, z) {
   const zKoreksi = z - offsetUndakan(x);
 
   const {
@@ -166,7 +224,7 @@ export function tinggiLantaiAuditorium(x, z) {
     jumlah
   );
 
-  return tingkat * tinggi;
+  return tinggiTingkat(tingkat);
 }
 
 // ============================================================
@@ -196,10 +254,22 @@ export function buatGeometriUndakan(baris) {
     L,
   ];
 
-  const depan = titikX.map(x => ({
-    x,
-    z: zUndakan(x, baris),
-  }));
+  const depan = [];
+  const c = cekunganUndakan(baris);
+
+  titikX.forEach(x => {
+    if (c && c.xs.includes(x)) {
+      // takik (cekungan) di lorong: tepi depan mundur sedalam lantai cekung
+      const w = c.lebar / 2;
+      const zMundur = zUndakan(x, baris) + c.level * c.kedalaman;
+      depan.push({ x: x - w, z: zUndakan(x - w, baris) });
+      depan.push({ x: x - w, z: zMundur });
+      depan.push({ x: x + w, z: zMundur });
+      depan.push({ x: x + w, z: zUndakan(x + w, baris) });
+    } else {
+      depan.push({ x, z: zUndakan(x, baris) });
+    }
+  });
 
   const belakang = [...titikX]
     .reverse()
@@ -232,7 +302,7 @@ export function buatGeometriUndakan(baris) {
   const geo = new THREE.ExtrudeGeometry(
     shape,
     {
-      depth: (baris + 1) * tinggi,
+      depth: tinggiTingkat(baris + 1),
       bevelEnabled: false,
       steps: 1,
     }
@@ -240,34 +310,7 @@ export function buatGeometriUndakan(baris) {
 
   geo.rotateX(-Math.PI / 2);
 
-  // UV mapping agar tekstur lantai
-  // tetap mengikuti koordinat dunia.
-
-  const posisi = geo.attributes.position;
-  const normal = geo.attributes.normal;
-  const uv = geo.attributes.uv;
-
-  for (let i = 0; i < posisi.count; i++) {
-    const x = posisi.getX(i);
-    const y = posisi.getY(i);
-    const z = posisi.getZ(i);
-
-    const nx = Math.abs(normal.getX(i));
-    const ny = Math.abs(normal.getY(i));
-
-    if (ny > 0.5) {
-      uv.setXY(i, x / 2.8, z / 1.6);
-    } else if (nx > 0.5) {
-      uv.setXY(i, z / 2.8, y / 1.6);
-    } else {
-      uv.setXY(i, x / 2.8, y / 1.6);
-    }
-  }
-
-  uv.needsUpdate = true;
-
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
+  aturUVLantai(geo);
 
   return geo;
 }
@@ -466,4 +509,86 @@ export function colliderBertabrakan(a, b) {
   }
 
   return true;
+}
+
+// UV mapping agar tekstur lantai tetap mengikuti koordinat dunia.
+function aturUVLantai(geo) {
+
+  const posisi = geo.attributes.position;
+  const normal = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+
+  for (let i = 0; i < posisi.count; i++) {
+    const x = posisi.getX(i);
+    const y = posisi.getY(i);
+    const z = posisi.getZ(i);
+
+    const nx = Math.abs(normal.getX(i));
+    const ny = Math.abs(normal.getY(i));
+
+    if (ny > 0.5) {
+      uv.setXY(i, x / 2.8, z / 1.6);
+    } else if (nx > 0.5) {
+      uv.setXY(i, z / 2.8, y / 1.6);
+    } else {
+      uv.setXY(i, x / 2.8, y / 1.6);
+    }
+  }
+
+  uv.needsUpdate = true;
+
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+
+}
+
+// Lantai cekung anak tangga di lorong (dipasang di ruangan.js).
+// Tiap level: bidang dari tepi depan undakan sampai sedalam 1 langkah,
+// tingginya 10 cm per level di atas lantai di depannya.
+export function buatGeometriCekungan(baris) {
+  const c = cekunganUndakan(baris);
+  if (!c) return [];
+  const hasil = [];
+
+  for (const xc of c.xs) {
+    const w = c.lebar / 2;
+    const zTepi = zUndakan(xc, baris);
+
+    for (let k = 1; k <= c.level; k++) {
+      const zA = zTepi + (k - 1) * c.kedalaman;
+      const zB = zTepi + k * c.kedalaman;
+      const titik = k === 1
+        ? [
+            { x: xc - w, z: zUndakan(xc - w, baris) },   // tepi miring sisi samping
+            { x: xc,     z: zTepi },
+            { x: xc + w, z: zTepi },
+            { x: xc + w, z: zB },
+            { x: xc - w, z: zB },
+          ]
+        : [
+            { x: xc - w, z: zA },
+            { x: xc + w, z: zA },
+            { x: xc + w, z: zB },
+            { x: xc - w, z: zB },
+          ];
+
+      const shape = new THREE.Shape();
+      titik.forEach((p, i) =>
+        i === 0 ? shape.moveTo(p.x, -p.z) : shape.lineTo(p.x, -p.z)
+      );
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: tinggiTingkat(baris) + k * c.tStep,
+        bevelEnabled: false,
+        steps: 1,
+      });
+      geo.rotateX(-Math.PI / 2);
+      aturUVLantai(geo);
+      geo.computeBoundingBox();
+      geo.computeBoundingSphere();
+      hasil.push(geo);
+    }
+  }
+  return hasil;
 }
