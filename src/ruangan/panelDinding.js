@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
+import { tinggiTingkat } from '../shared/layoutAuditorium.js';
 import { box } from '../shared/helpers.js';
 import { buatMaterial, muatTekstur } from '../shared/materials.js';
 
@@ -101,7 +102,7 @@ export function buatPanelDinding() {
         UKURAN.undakan.jumlah
       );
 
-      const yLantai = tingkat * UKURAN.undakan.tinggi;
+      const yLantai = tinggiTingkat(tingkat);
 
       const dasarPanel = yLantai + 0.67;
       const atasPanel = T - 0.10;

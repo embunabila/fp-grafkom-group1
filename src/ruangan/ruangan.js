@@ -5,6 +5,8 @@ import { box } from '../shared/helpers.js';
 import { buatPanelDinding } from './panelDinding.js';
 import {
   buatGeometriUndakan,
+  buatGeometriCekungan,
+  tinggiTingkat,
 } from '../shared/layoutAuditorium.js';
 
 // ============================================================
@@ -192,6 +194,17 @@ for (let i = 0; i < jumlah; i++) {
   ruangan.add(undakan);
 }
 
+// Lantai cekung anak tangga di lorong (undakan 20 cm dipotong cekung)
+for (let i = 0; i < jumlah; i++) {
+  for (const geo of buatGeometriCekungan(i)) {
+    const cekung = new THREE.Mesh(geo, lantai);
+    cekung.name = `cekungan-tangga-${i + 1}`;
+    cekung.castShadow = true;
+    cekung.receiveShadow = true;
+    ruangan.add(cekung);
+  }
+}
+
   // ==========================================================
   // 5. DINDING DEPAN
   // ==========================================================
@@ -269,13 +282,13 @@ for (let i = 0; i < jumlah; i++) {
   const jw = UKURAN.jendela.lebar;
   const jh = UKURAN.jendela.tinggi;
 
+  const lantaiBelakang =
+    tinggiTingkat(jumlah);   // tinggi lantai paling belakang (undakan boleh beda-beda)
+
   const bawah =
-    UKURAN.jendela.tinggiDariLantai;
+    lantaiBelakang + UKURAN.jendela.tinggiDariLantaiBelakang;
 
   const atas = bawah + jh;
-
-  const lantaiBelakang =
-    jumlah * tinggi;
 
   const posisiJendela =
     posisiJendelaBelakang();
@@ -581,7 +594,7 @@ for (let i = 0; i < jumlah; i++) {
 
 export function posisiBaris(i) {
   return {
-    y: (i + 1) * UKURAN.undakan.tinggi,
+    y: tinggiTingkat(i + 1),
 
     zAwal:
       UKURAN.areaDepan.kedalaman +

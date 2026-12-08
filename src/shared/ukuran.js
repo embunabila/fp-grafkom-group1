@@ -17,29 +17,42 @@
 export const UKURAN = {
   // ---------- Nayla ----------
   ruangan: {
-    lebar: 17,
-    panjang: 13,
+    lebar: 13.82,       // kiri → kanan (diukur dinding ke dinding)
+    panjang: 9.7,       // diukur 8.7 + ±1 m lantai jalan di belakang baris terakhir (lihat foto dari belakang)
     tinggiPlafon: 3.4,
     tebalDinding: 0.1,
   },
 
   jendela: {
-    lebar: 3.45,
+    lebar: 2.7,         // disesuaikan supaya 4 jendela muat di dinding 13.82 m (cek lagi dgn foto)
     tinggi: 0.82,
-    tinggiDariLantai: 1.93,
+    // tepi bawah jendela, diukur dari LANTAI PALING BELAKANG (bukan lantai depan).
+    // Dari foto lorong: panel kayu di bawah jendela ±1 m.
+    tinggiDariLantaiBelakang: 1.0,
     jumlah: 4,
   },
 
   areaDepan: {
-    kedalaman: 3.5,     // lantai datar di depan sebelum undakan pertama
+    kedalaman: 3.85,    // lantai paling bawah (diukur), termasuk baris meja paling depan
   },
   undakan: {
-    jumlah: 6,          // jumlah baris undakan
-    tinggi: 0.18,       // tinggi satu undakan
-    kedalaman: 1.3,     // dalam satu undakan (depan → belakang)
+    jumlah: 4,          // 4 undakan + 1 baris meja di lantai paling bawah = 5 baris
+    // Tinggi tiap undakan, dari depan ke belakang (dibandingkan dgn tinggi meja di foto lorong):
+    // undakan 1–2: 1 langkah, undakan 3: 2 langkah, undakan 4: 3 langkah. 1 langkah = 12 cm.
+    tinggi: [0.12, 0.12, 0.24, 0.36],
+    kedalaman: 1.21,    // hitungan: (8.7 − 3.85) ÷ 4; undakan terakhir memanjang sampai dinding belakang
+  },
+  anakTangga: {
+    // Undakan yang tingginya lebih dari 1 langkah (20 cm) TIDAK diberi kotak
+    // di depannya. Di lorong, undakan itu dipotong CEKUNG ke dalam:
+    // tepi depan di lorong cuma 10 cm, lalu ada lantai cekung, lalu naik
+    // lagi 10 cm ke lantai undakan (lihat foto lorong).
+    tinggi: 0.12,         // tinggi 1 langkah (diukur 10 cm pakai HP, di foto ±12–15 cm)
+    kedalaman: 0.30,      // dalam lantai cekung (perkiraan dari foto)
+    lebarCekungan: 0.85,  // lebar cekungan di lorong (perkiraan dari foto)
   },
   lorong: {
-    lebar: 1.2,         // lorong tengah di antara 2 meja
+    lebar: 1.1,         // celah antar kelompok meja (diukur 1.08–1.47)
   },
   pintu: {
     lebar: 2.15,
@@ -84,16 +97,16 @@ export const UKURAN = {
     lebar: 0.45,
     kedalaman: 0.45,
     tinggiSandaran: 0.45,  // dari dudukan ke atas
-    jarak: 0.85,           // jarak antarkursi di satu meja
+    jarak: 0.55,           // jarak antarkursi, tengah ke tengah (diukur)
     diameterPipa: 0.025,
   },
 
   // ---------- Embun ----------
   tv: {
-    lebar: 1.92,            // perkiraan TV ±86 inci
-    tinggi: 1.1,
+    lebar: 2.45,            // diukur (TV ±110 inci)
+    tinggi: 1.51,           // tinggi layar (diukur)
     tebal: 0.06,
-    tinggiTengahLayar: 1.5, // tinggi tengah layar dari lantai
+    tinggiTengahLayar: 1.715, // bawah TV 0.96 (diukur) + setengah tinggi layar
   },
   standTV: {
     lebarAlas: 0.95,        // alas hitam beroda (kiri → kanan)
@@ -107,9 +120,9 @@ export const UKURAN = {
     kedalamanRak: 0.35,
   },
   papanTulis: {
-    lebar: 5.4,             // lebar total (2 lembar kaca) — perkiraan dari foto IMG_3847
-    tinggi: 1.0,
-    tinggiDariLantai: 0.95, // tepi bawah kaca dari lantai (sejajar bawah TV)
+    lebar: 4.13,            // lebar total 2 lembar kaca (diukur)
+    tinggi: 1.1,            // diukur
+    tinggiDariLantai: 0.88, // tepi bawah kaca dari lantai (diukur)
     jumlahPanel: 2,         // kaca terdiri dari 2 lembar, ada sambungan di tengah
     tebalKaca: 0.008,
     jarakDinding: 0.015,    // celah antara kaca & dinding (baut penyangga)
