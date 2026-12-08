@@ -193,8 +193,8 @@ kelas.userData.spawnJalan = {
   // Dua TV di sebelah papan tulis.
 
   for (const x of [
-    tengahKelas - 3.4,   // papan 4.13 m + TV 2.45 m → TV pas di samping papan
-    tengahKelas + 3.4,
+    tengahKelas - 3.15,  // setengah papan (2.065) + celah 5 cm + setengah TV (1.025)
+    tengahKelas + 3.15,
   ]) {
     const tv = buatTV();
 

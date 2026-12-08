@@ -19,13 +19,13 @@ export const UKURAN = {
   ruangan: {
     lebar: 13.82,       // kiri → kanan (diukur dinding ke dinding)
     panjang: 9.7,       // diukur 8.7 + ±1 m lantai jalan di belakang baris terakhir (lihat foto dari belakang)
-    tinggiPlafon: 3.4,
+    tinggiPlafon: 2.95, // dari foto: ±0.7 m di atas papan tulis; di belakang jendela → AC → plafon mepet
     tebalDinding: 0.1,
   },
 
   jendela: {
     lebar: 2.7,         // disesuaikan supaya 4 jendela muat di dinding 13.82 m (cek lagi dgn foto)
-    tinggi: 0.82,
+    tinggi: 0.6,        // dari foto: jendela pendek memanjang (lebar : tinggi ±5 : 1)
     // tepi bawah jendela, diukur dari LANTAI PALING BELAKANG (bukan lantai depan).
     // Dari foto lorong: panel kayu di bawah jendela ±1 m.
     tinggiDariLantaiBelakang: 1.0,
@@ -81,13 +81,14 @@ export const UKURAN = {
     tebalRangka: 0.04,
   },
   mejaDosen: {
-    panjang: 2.0,
+    panjang: 1.8,           // perkiraan dari foto (dibanding papan tulis 4.13 m)
     kedalaman: 0.7,
     tinggi: 0.78,
-    tebalDaun: 0.04,
-    radiusSudut: 0.3,   // kelengkungan sudut depan (sisi mahasiswa)
-    jarakLantai: 0.06,  // celah panel dengan lantai
-    tebalPanel: 0.03,
+    tebalDaun: 0.06,        // tebal daun meja = tebal kaki lengkung
+    radiusLengkung: 0.28,   // lengkungan ujung kanan, dari daun turun ke lantai
+    lebarLemari: 0.45,      // lemari putih di ujung kiri
+    // meja tambahan putih di belakang kiri (bentuk L, ke arah dinding papan)
+    tambahan: { lebar: 0.5, kedalaman: 0.85, tinggi: 0.66 },
   },
 
 
@@ -103,10 +104,13 @@ export const UKURAN = {
 
   // ---------- Embun ----------
   tv: {
-    lebar: 2.45,            // diukur (TV ±110 inci)
-    tinggi: 1.51,           // tinggi layar (diukur)
+    // Dari foto depan: tinggi TV hampir sama dengan papan tulis (1.1 m) dan
+    // tepi bawahnya sejajar. Angka 2.45 m dari pengukuran kemungkinan tinggi
+    // puncak TV dari lantai, bukan lebar TV.
+    lebar: 2.05,            // ±92 inci, 16:9
+    tinggi: 1.15,
     tebal: 0.06,
-    tinggiTengahLayar: 1.715, // bawah TV 0.96 (diukur) + setengah tinggi layar
+    tinggiTengahLayar: 1.535, // bawah TV 0.96 (diukur) + setengah tinggi layar
   },
   standTV: {
     lebarAlas: 0.95,        // alas hitam beroda (kiri → kanan)
