@@ -19,16 +19,53 @@
 //   ═════┻═══════╧═ ← alas hitam
 //    o          o ← roda
 //
+// Interaksi: klik TV untuk menampilkan slide presentasi.
+//   klik 1x  → TV menyala, slide 1
+//   klik lagi → slide berikutnya
+//   setelah slide terakhir → TV mati
+// Slide diambil dari public/slides/ (ekspor PPT ke PNG, lihat SLIDE_TV di bawah).
+//
 // TODO:
-//   🔴 [ ] Ukuran asli → shared/ukuran.js (tv & standTV)
-//   🟠 [x] Stand sesuai foto: 2 tiang, rak, kaki rak miring, roda
-//   🟡 [ ] Saat menyala, putar video: public/video/tv.mp4 (contoh di bawah)
+//   [x] Ukuran asli → shared/ukuran.js (tv & standTV)
+//   [x] Stand sesuai foto: 2 tiang, rak, kaki rak miring, roda
+//   [x] TV menampilkan slide presentasi
 // ============================================================
 
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial, WARNA } from '../shared/materials.js';
 import { box } from '../shared/helpers.js';
+
+// ------------------------------------------------------------
+// Daftar slide yang ditampilkan di TV, urut.
+// Cara membuat: ekspor slide jadi gambar (PowerPoint → File → Export → JPEG),
+// lalu ganti nama jadi slide1.jpg, slide2.jpg, ... dan taruh di public/slides/.
+// Sekarang berisi slide 1–5 dari pengumuman Final Project (CG_FP_Announcement).
+// Path ditulis TANPA "/" di depan supaya jalan juga di GitHub Pages.
+// ------------------------------------------------------------
+const JUMLAH_SLIDE = 5;
+export const SLIDE_TV = Array.from(
+  { length: JUMLAH_SLIDE },
+  (_, i) => `slides/slide${i + 1}.jpg`
+);
+
+// Tekstur slide dimuat sekali saja lalu dipakai bersama oleh kedua TV.
+const loaderSlide = new THREE.TextureLoader();
+const cacheSlide = new Map();
+
+function teksturSlide(path) {
+  if (!cacheSlide.has(path)) {
+    const tex = loaderSlide.load(
+      path,
+      undefined,
+      undefined,
+      () => console.warn(`[tv] slide tidak ditemukan: ${path}`)
+    );
+    tex.colorSpace = THREE.SRGBColorSpace;
+    cacheSlide.set(path, tex);
+  }
+  return cacheSlide.get(path);
+}
 
 export function buatTV() {
   const tv = new THREE.Group();
@@ -118,27 +155,29 @@ export function buatTV() {
   // simpan referensi supaya fitur lain (video, saklar) bisa mengakses layar
   tv.userData.layar = layar;
 
-  // ---- Interaksi: klik untuk menyalakan / mematikan ----
-  let nyala = false;
+  // ---- Interaksi: klik untuk menampilkan slide ----
+  // slideAktif = -1 artinya TV mati.
+  // Slide dipasang sebagai emissiveMap: layar "memancarkan" gambar slide,
+  // jadi tetap terang walaupun lampu kelas dimatikan.
+  let slideAktif = -1;
+
+  function tampilkanSlide(i) {
+    slideAktif = i;
+    if (i < 0) {
+      layarMat.emissiveMap = null;
+      layarMat.emissive.set(0x000000);
+    } else {
+      layarMat.emissiveMap = teksturSlide(SLIDE_TV[i]);
+      layarMat.emissive.set(0xffffff);
+    }
+    layarMat.needsUpdate = true;   // wajib setelah mengganti map
+  }
+
   tv.userData.onClick = () => {
-    nyala = !nyala;
-    layarMat.emissive.set(nyala ? 0x3a6ea5 : 0x000000);
+    const berikut = slideAktif + 1;
+    tampilkanSlide(berikut < SLIDE_TV.length ? berikut : -1);
   };
+  tv.userData.tampilkanSlide = tampilkanSlide;
 
   return tv;
 }
-
-/* ------------------------------------------------------------
-   CONTOH memutar video saat TV menyala (🟡 P3):
-
-   const video = document.createElement('video');
-   video.src = '/video/tv.mp4';
-   video.loop = true;
-   video.muted = true;
-   const teksturVideo = new THREE.VideoTexture(video);   // dibuat SEKALI saja
-
-   // di dalam onClick:
-   if (nyala) { video.play(); layarMat.emissiveMap = teksturVideo; layarMat.emissive.set(0xffffff); }
-   else       { video.pause(); layarMat.emissive.set(0x000000); }
-   layarMat.needsUpdate = true;
------------------------------------------------------------- */
