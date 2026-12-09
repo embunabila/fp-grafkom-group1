@@ -85,10 +85,13 @@ export const UKURAN = {
     kedalaman: 0.7,
     tinggi: 0.78,
     tebalDaun: 0.06,        // tebal daun meja = tebal kaki lengkung
-    radiusLengkung: 0.28,   // lengkungan ujung kanan, dari daun turun ke lantai
+    radiusLengkung: 0.25,   // lengkungan atas ujung kanan (daun → sisi turun)
+    kakiMelebar: 0.10,      // sisi lengkung makin keluar saat turun ke lantai
+    panjangTelapak: 0.42,   // telapak di lantai, melengkung balik ke bawah meja
     lebarLemari: 0.45,      // lemari putih di ujung kiri
-    // meja tambahan putih di belakang kiri (bentuk L, ke arah dinding papan)
-    tambahan: { lebar: 0.5, kedalaman: 0.85, tinggi: 0.66 },
+    // meja tambahan putih di belakang kiri (bentuk L, ke arah dinding papan):
+    // rak terbuka (tempat amplifier) + lemari laci, menghadap ke dalam L
+    tambahan: { lebar: 0.5, kedalaman: 0.85, tinggi: 0.68, panjangRak: 0.45 },
   },
 
 

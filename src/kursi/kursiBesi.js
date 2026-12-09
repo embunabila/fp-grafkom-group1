@@ -7,11 +7,11 @@
 // Titik pusat: tengah bawah kursi, di lantai.
 // Arah: kursi menghadap -Z, sandaran di sisi +Z.
 //
-// TODO:
-//   [ ] Sesuaikan ukuran dengan hasil pengukuran asli
-//   [ ] Tambahkan tekstur jok
+// Bentuk (sesuai foto):
+//   • kaki belakang dan rangka sandaran = satu pipa chrome utuh
+//   • bantalan dudukan tebal, bantalan sandaran dengan lubang pegangan
+//   • kaki depan lurus, sedikit melebar di lantai, ujung karet hitam
 //   [x] Sandaran miring ke belakang
-//   [x] Rangka besi melengkung
 //   [x] Interaksi geser kursi
 // ============================================================
 
@@ -37,47 +37,20 @@ function ambilTeksturKursi() {
     return teksturKursi;
   }
 
-  const jokSandaran = muatTekstur(
-    'textures/kursi/jok-grain.jpg',
-    2.5,
-    2.5
-  );
+  const jokSandaran = muatTekstur('textures/kursi/jok-grain.jpg', 2.5, 2.5);
+  const jokDudukan = muatTekstur('textures/kursi/jok-grain.jpg', 2, 2);
 
-  const jokDudukan = muatTekstur(
-    'textures/kursi/jok-grain.jpg',
-    2,
-    2
-  );
-
-  const bumpSandaran = muatTekstur(
-    'textures/kursi/jok-grain-bump.png',
-    2.5,
-    2.5
-  );
-
+  const bumpSandaran = muatTekstur('textures/kursi/jok-grain-bump.png', 2.5, 2.5);
   bumpSandaran.colorSpace = THREE.NoColorSpace;
 
-  const bumpDudukan = muatTekstur(
-    'textures/kursi/jok-grain-bump.png',
-    2,
-    2
-  );
-
+  const bumpDudukan = muatTekstur('textures/kursi/jok-grain-bump.png', 2, 2);
   bumpDudukan.colorSpace = THREE.NoColorSpace;
 
-  const roughnessBesi = muatTekstur(
-    'textures/kursi/besi.jpg'
-  );
-
+  const roughnessBesi = muatTekstur('textures/kursi/besi.jpg');
   roughnessBesi.colorSpace = THREE.NoColorSpace;
 
-  const refleksiBesi = muatTekstur(
-    'textures/kursi/refleksi.jpg'
-  );
-
-  refleksiBesi.mapping =
-    THREE.EquirectangularReflectionMapping;
-
+  const refleksiBesi = muatTekstur('textures/kursi/refleksi.jpg');
+  refleksiBesi.mapping = THREE.EquirectangularReflectionMapping;
   refleksiBesi.wrapS = THREE.ClampToEdgeWrapping;
   refleksiBesi.wrapT = THREE.ClampToEdgeWrapping;
   refleksiBesi.needsUpdate = true;
@@ -97,11 +70,9 @@ function ambilTeksturKursi() {
 // membuat mesh dengan pengaturan bayangan
 function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
   const mesh = new THREE.Mesh(geometry, material);
-
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-
   return mesh;
 }
 
@@ -114,102 +85,66 @@ function pipaAntarTitik(awal, akhir, radius, material) {
   const panjang = arah.length();
   const tengah = a.clone().add(b).multiplyScalar(0.5);
 
-  const mesh = pipa(
-    radius,
-    panjang,
-    material,
-    tengah.x,
-    tengah.y,
-    tengah.z
-  );
-
-  mesh.quaternion.setFromUnitVectors(
-    new THREE.Vector3(0, 1, 0),
-    arah.normalize()
-  );
-
+  const mesh = pipa(radius, panjang, material, tengah.x, tengah.y, tengah.z);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), arah.normalize());
   return mesh;
 }
 
-// profil sandaran dengan sudut membulat
-function profilSandaran(lebar, tinggi, cekungan = false) {
-  const shape = new THREE.Shape();
+// jalur pipa 3D dari deretan titik; setiap sudut dibulatkan
+// dengan lengkung kecil supaya pipa tidak patah tajam
+function jalurHalus(titik, radiusSudut) {
+  const p = titik.map((t) => new THREE.Vector3(...t));
+  const jalur = new THREE.CurvePath();
+  let awal = p[0];
 
-  const x = lebar / 2;
-  const bawah = x - 0.018;
-  const r = 0.035;
-
-  shape.moveTo(0, 0);
-
-  // bagian bawah kanan
-  shape.lineTo(bawah - r, 0);
-  shape.quadraticCurveTo(bawah, 0, bawah, r);
-
-  // sisi kanan
-  shape.lineTo(x, tinggi - r);
-  shape.quadraticCurveTo(x, tinggi, x - r, tinggi);
-
-  // bagian atas sandaran
-  if (cekungan) {
-    shape.lineTo(0.075, tinggi);
-
-    shape.quadraticCurveTo(
-      0,
-      tinggi - 0.044,
-      -0.075,
-      tinggi
+  for (let i = 1; i < p.length - 1; i++) {
+    const masuk = new THREE.Vector3().subVectors(p[i], p[i - 1]);
+    const keluar = new THREE.Vector3().subVectors(p[i + 1], p[i]);
+    const r = Math.min(
+      radiusSudut[i] ?? 0,
+      masuk.length() / 2,
+      keluar.length() / 2
     );
+
+    const a = p[i].clone().addScaledVector(masuk.normalize(), -r);
+    const b = p[i].clone().addScaledVector(keluar.normalize(), r);
+
+    jalur.add(new THREE.LineCurve3(awal, a));
+    jalur.add(new THREE.QuadraticBezierCurve3(a, p[i].clone(), b));
+    awal = b;
   }
 
-  shape.lineTo(-x + r, tinggi);
-
-  // sisi kiri
-  shape.quadraticCurveTo(-x, tinggi, -x, tinggi - r);
-  shape.lineTo(-bawah, r);
-  shape.quadraticCurveTo(-bawah, 0, -bawah + r, 0);
-
-  shape.lineTo(0, 0);
-  shape.closePath();
-
-  return shape;
+  jalur.add(new THREE.LineCurve3(awal, p[p.length - 1]));
+  return jalur;
 }
 
-// mengubah profil 2D menjadi jalur pipa 3D
-function buatRangkaSandaran(shape, radius, material) {
-  const jalur = new THREE.CurvePath();
+// bantalan sandaran: persegi sudut membulat, dengan cekungan pegangan
+// berbentuk U di tengah tepi atas (seperti kursi di foto)
+function profilJokSandaran(lebar, tinggi) {
+  const x = lebar / 2;
+  const r = 0.05;                  // sudut atas lebih bulat
+  const rb = 0.025;                // sudut bawah
+  const lebarU = 0.075;            // setengah lebar cekungan
+  const dalamU = 0.045;            // kedalaman cekungan
+  const s = new THREE.Shape();
 
-  function titik3D(titik) {
-    return new THREE.Vector3(titik.x, titik.y, 0);
-  }
+  s.moveTo(-x + rb, 0);
+  s.lineTo(x - rb, 0);
+  s.quadraticCurveTo(x, 0, x, rb);
+  s.lineTo(x, tinggi - r);
+  s.quadraticCurveTo(x, tinggi, x - r, tinggi);
 
-  for (const kurva of shape.curves) {
-    if (kurva instanceof THREE.LineCurve) {
-      jalur.add(
-        new THREE.LineCurve3(
-          titik3D(kurva.v1),
-          titik3D(kurva.v2)
-        )
-      );
-    } else if (kurva instanceof THREE.QuadraticBezierCurve) {
-      jalur.add(
-        new THREE.QuadraticBezierCurve3(
-          titik3D(kurva.v0),
-          titik3D(kurva.v1),
-          titik3D(kurva.v2)
-        )
-      );
-    }
-  }
+  // cekungan U
+  s.lineTo(lebarU, tinggi);
+  s.quadraticCurveTo(lebarU * 0.6, tinggi - dalamU, 0, tinggi - dalamU);
+  s.quadraticCurveTo(-lebarU * 0.6, tinggi - dalamU, -lebarU, tinggi);
 
-  const geometry = new THREE.TubeGeometry(
-    jalur,
-    64,
-    radius,
-    8,
-    true
-  );
+  s.lineTo(-x + r, tinggi);
+  s.quadraticCurveTo(-x, tinggi, -x, tinggi - r);
+  s.lineTo(-x, rb);
+  s.quadraticCurveTo(-x, 0, -x + rb, 0);
 
-  return buatMesh(geometry, material);
+  return s;
 }
 
 export function buatKursiBesi() {
@@ -227,261 +162,184 @@ export function buatKursiBesi() {
   const r = diameterPipa / 2;
 
   // ==========================================================
-// MATERIAL DAN TEKSTUR KURSI
-// ==========================================================
-
-const tekstur = ambilTeksturKursi();
-
-// jok sandaran cokelat tua
-const jok = buatMaterial({
-  warna: 0xffffff,
-  roughness: 0.38,
-  metalness: 0,
-});
-
-jok.map = tekstur.jokSandaran;
-jok.bumpMap = tekstur.bumpSandaran;
-jok.bumpScale = 0.003;
-
-// bantalan dudukan
-const dudukan = buatMaterial({
-  warna: 0xe0e0e0,
-  roughness: 0.42,
-  metalness: 0,
-});
-
-dudukan.map = tekstur.jokDudukan;
-dudukan.bumpMap = tekstur.bumpDudukan;
-dudukan.bumpScale = 0.004;
-
-// rangka besi chrome
-const besi = buatMaterial({
-  warna: 0xd6d9de,
-  metalness: 0.95,
-  roughness: 0.24,
-});
-
-besi.roughnessMap = tekstur.roughnessBesi;
-besi.envMap = tekstur.refleksiBesi;
-besi.envMapIntensity = 1.2;
-
-// penutup kaki kursi
-const karet = buatMaterial({
-  warna: WARNA.hitam,
-  roughness: 0.95,
-  metalness: 0,
-});
-
-  // ==========================================================
-  // 1. DUDUKAN KURSI
+  // MATERIAL DAN TEKSTUR KURSI
   // ==========================================================
 
-  const tebalDudukan = 0.05;
+  const tekstur = ambilTeksturKursi();
+
+  // jok sandaran cokelat tua
+  const jok = buatMaterial({ warna: 0xffffff, roughness: 0.38, metalness: 0 });
+  jok.map = tekstur.jokSandaran;
+  jok.bumpMap = tekstur.bumpSandaran;
+  jok.bumpScale = 0.003;
+
+  // bantalan dudukan
+  const dudukan = buatMaterial({ warna: 0xe0e0e0, roughness: 0.42, metalness: 0 });
+  dudukan.map = tekstur.jokDudukan;
+  dudukan.bumpMap = tekstur.bumpDudukan;
+  dudukan.bumpScale = 0.004;
+
+  // rangka besi chrome
+  const besi = buatMaterial({ warna: 0xd6d9de, metalness: 0.95, roughness: 0.24 });
+  besi.roughnessMap = tekstur.roughnessBesi;
+  besi.envMap = tekstur.refleksiBesi;
+  besi.envMapIntensity = 1.2;
+
+  // penutup kaki kursi
+  const karet = buatMaterial({ warna: WARNA.hitam, roughness: 0.95, metalness: 0 });
+
+  // ==========================================================
+  // 1. DUDUKAN KURSI (bantalan tebal)
+  // ==========================================================
+
+  const tebalDudukan = 0.07;
   const bawahDudukan = tinggiDudukan - tebalDudukan / 2;
-
-  const geoDudukan = new RoundedBoxGeometry(
-    lebar,
-    tebalDudukan,
-    kedalaman,
-    2,
-    0.018
-  );
+  const yRangka = bawahDudukan - r;            // pipa rangka tepat di bawah bantalan
 
   kursi.add(
     buatMesh(
-      geoDudukan,
+      // sedikit lebih pendek di belakang supaya tiang sandaran tidak menembus
+      new RoundedBoxGeometry(lebar, tebalDudukan, kedalaman - 0.03, 4, 0.025),
       dudukan,
       0,
       tinggiDudukan,
-      0
+      -0.015
     )
   );
 
   // ==========================================================
-  // 2. EMPAT KAKI BESI
+  // 2. RANGKA BELAKANG: kaki belakang + sandaran = SATU pipa
+  // ------------------------------------------------------------
+  // Pipa naik dari lantai (kaki belakang melebar ke belakang),
+  // menekuk di bawah dudukan, lanjut miring ke atas mengelilingi
+  // sandaran, lalu turun lagi di sisi satunya sampai lantai.
   // ==========================================================
 
-  const tinggiKaret = 0.024;
+  const sudut = THREE.MathUtils.degToRad(8);   // kemiringan sandaran
+  const xTiang = lebar / 2 - r;
+  const zTiang = kedalaman / 2 - r;            // tepat di belakang bantalan dudukan
+  const xKaki = lebar / 2 + 0.01;              // kaki sedikit melebar di lantai
+  const zKakiBelakang = kedalaman / 2 + 0.06;  // kaki belakang condong ke belakang
+  // (kursi tidak boleh lewat ±0.3 m dari tengahnya: kursi + meja
+  //  harus muat di undakan 1.21 m — lihat jarakKursiDariMeja di susunKelas.js)
+  const panjangSandaran = tinggiSandaran + tebalDudukan;
+  const yAtas = yRangka + panjangSandaran * Math.cos(sudut);
+  const zAtas = zTiang + panjangSandaran * Math.sin(sudut);
+  const yLantai = 0.02;
 
-  for (const sisi of [-1, 1]) {
-    for (const depanBelakang of [-1, 1]) {
+  const titikBelakang = [
+    [-xKaki, yLantai, zKakiBelakang],
+    [-xTiang, yRangka, zTiang],
+    [-xTiang, yAtas, zAtas],
+    [xTiang, yAtas, zAtas],
+    [xTiang, yRangka, zTiang],
+    [xKaki, yLantai, zKakiBelakang],
+  ];
 
-      // posisi ujung atas kaki
-      const xAtas = sisi * (lebar / 2 - 0.045);
-      const zAtas = depanBelakang * (kedalaman / 2 - 0.04);
-
-      // posisi bawah dibuat lebih lebar
-      const xBawah = sisi * (lebar / 2 - 0.012);
-
-      const zBawah =
-        depanBelakang === -1
-          ? -kedalaman / 2
-          : kedalaman / 2 + 0.025;
-
-      const titikBawah = [
-        xBawah,
-        0.019,
-        zBawah,
-      ];
-
-      const titikAtas = [
-        xAtas,
-        bawahDudukan,
-        zAtas,
-      ];
-
-      kursi.add(
-        pipaAntarTitik(
-          titikBawah,
-          titikAtas,
-          r,
-          besi
-        )
-      );
-
-      // penutup karet pada kaki
-      kursi.add(
-        pipa(
-          r + 0.002,
-          tinggiKaret,
-          karet,
-          xBawah,
-          tinggiKaret / 2,
-          zBawah
-        )
-      );
-    }
-  }
-
-  // ==========================================================
-  // 3. RANGKA PENYANGGA DI BAWAH DUDUKAN
-  // ==========================================================
-
-  for (const sisi of [-1, 1]) {
-    const x = sisi * (lebar / 2 - 0.045);
-
-    kursi.add(
-      pipaAntarTitik(
-        [x, bawahDudukan, -kedalaman / 2 + 0.04],
-        [x, bawahDudukan, kedalaman / 2 - 0.04],
+  kursi.add(
+    buatMesh(
+      new THREE.TubeGeometry(
+        jalurHalus(titikBelakang, [0, 0.03, 0.06, 0.06, 0.03, 0]),
+        128,
         r,
+        10,
+        false
+      ),
+      besi
+    )
+  );
+
+  // ==========================================================
+  // 3. KAKI DEPAN: naik dari lantai lalu MELENGKUNG ke belakang
+  //    jadi rangka samping di bawah dudukan (satu pipa)
+  // ==========================================================
+
+  const zDepan = -kedalaman / 2 + 0.02;
+  const zKakiDepan = -kedalaman / 2 - 0.03;    // kaki depan condong ke depan
+
+  for (const sisi of [-1, 1]) {
+    kursi.add(
+      buatMesh(
+        new THREE.TubeGeometry(
+          jalurHalus(
+            [
+              [sisi * xKaki, yLantai, zKakiDepan],
+              [sisi * xTiang, yRangka, zDepan],
+              [sisi * xTiang, yRangka, zTiang],
+            ],
+            [0, 0.06, 0]
+          ),
+          48,
+          r,
+          10,
+          false
+        ),
         besi
       )
     );
   }
 
-  // ==========================================================
-  // 4. SANDARAN KURSI
-  // ==========================================================
+  // palang depan & belakang di bawah dudukan
+  for (const z of [zDepan + 0.02, zTiang]) {
+    kursi.add(
+      pipaAntarTitik([-xTiang, yRangka, z], [xTiang, yRangka, z], r * 0.8, besi)
+    );
+  }
 
-  const sandaran = new THREE.Group();
-  sandaran.name = 'Sandaran Kursi';
+  // palang samping di tengah kaki (antara kaki depan & belakang)
+  const yPalang = 0.24;
+  const u = (yPalang - yLantai) / (yRangka - yLantai);   // posisi di sepanjang kaki
+  const titikDiKaki = (bawah, atas) => bawah + (atas - bawah) * u;
+  for (const sisi of [-1, 1]) {
+    const x = sisi * titikDiKaki(xKaki, xTiang);
+    kursi.add(
+      pipaAntarTitik(
+        [x, yPalang, titikDiKaki(zKakiDepan, zDepan)],
+        [x, yPalang, titikDiKaki(zKakiBelakang, zTiang)],
+        r * 0.8,
+        besi
+      )
+    );
+  }
 
-  sandaran.position.set(
-    0,
-    tinggiDudukan - 0.01,
-    kedalaman / 2 - 0.04
-  );
-
-  // rotasi positif X membuat bagian atas miring ke +Z
-  sandaran.rotation.x = THREE.MathUtils.degToRad(12);
-
-  const lebarRangka = lebar - 2 * r;
-  const tinggiRangka = tinggiSandaran;
-
-  // rangka chrome mengelilingi sandaran
-  const profilRangka = profilSandaran(
-    lebarRangka,
-    tinggiRangka
-  );
-
-  sandaran.add(
-    buatRangkaSandaran(
-      profilRangka,
-      r,
-      besi
-    )
-  );
-
-  // bantalan sandaran sedikit lebih kecil dari rangka
-  const lebarJok = lebarRangka - 0.014;
-  const tinggiJok = tinggiRangka - 0.014;
-
-  const profilJok = profilSandaran(
-    lebarJok,
-    tinggiJok,
-    true
-  );
-
-  const geoSandaran = new THREE.ExtrudeGeometry(
-    profilJok,
-    {
-      depth: 0.02,
-      bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.004,
-      bevelSegments: 2,
-      curveSegments: 8,
-      steps: 1,
-    }
-  );
-
-  // pusatkan ketebalan jok terhadap rangka
-  geoSandaran.translate(0, 0.007, -0.01);
-
-  sandaran.add(
-    buatMesh(geoSandaran, jok)
-  );
-
-  // ==========================================================
-  // 5. BAUT PADA BAGIAN BELAKANG
-  // ==========================================================
-
-  const geoBaut = new THREE.SphereGeometry(
-    0.004,
-    8,
-    6
-  );
-
-  for (const x of [
-    -lebarJok / 2 + 0.04,
-    lebarJok / 2 - 0.04,
-  ]) {
-    for (const y of [
-      0.045,
-      tinggiJok - 0.04,
-    ]) {
-      sandaran.add(
-        buatMesh(
-          geoBaut,
-          besi,
-          x,
-          y,
-          0.016
-        )
+  // penutup karet di keempat kaki
+  const tinggiKaret = 0.024;
+  for (const sisi of [-1, 1]) {
+    for (const z of [zKakiDepan, zKakiBelakang]) {
+      kursi.add(
+        pipa(r + 0.002, tinggiKaret, karet, sisi * xKaki, tinggiKaret / 2, z)
       );
     }
   }
 
-  // label kecil pada bagian belakang sandaran
-  const geoLabel = new RoundedBoxGeometry(
-    0.055,
-    0.012,
-    0.003,
-    1,
-    0.001
-  );
+  // ==========================================================
+  // 4. BANTALAN SANDARAN (dengan cekungan pegangan)
+  // ==========================================================
 
-  sandaran.add(
-    buatMesh(
-      geoLabel,
-      besi,
-      0,
-      tinggiJok - 0.075,
-      0.016
-    )
-  );
+  const sandaran = new THREE.Group();
+  sandaran.name = 'Sandaran Kursi';
+  sandaran.position.set(0, yRangka, zTiang);
+  sandaran.rotation.x = sudut;                 // ikut miring bersama rangka
 
+  const lebarJok = 2 * (xTiang - r) - 0.012;   // pas di antara dua tiang
+  const yJokBawah = tebalDudukan + 0.07;       // ada celah di atas dudukan
+  const tinggiJok = panjangSandaran - r - 0.006 - yJokBawah;
+  const tebalJok = 0.03;
+
+  const geoJok = new THREE.ExtrudeGeometry(
+    profilJokSandaran(lebarJok, tinggiJok),
+    {
+      depth: tebalJok,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.005,
+      bevelSegments: 3,
+      curveSegments: 16,
+    }
+  );
+  geoJok.translate(0, yJokBawah, -tebalJok / 2);
+
+  sandaran.add(buatMesh(geoJok, jok));
   kursi.add(sandaran);
 
   return kursi;
