@@ -97,6 +97,21 @@ function buatSoketDinding() {
   return grup;
 }
 
+/**
+ * Pecah jumlah kursi jadi modul meja 3 kursi (1.8 m) & 2 kursi (1.2 m),
+ * seperti meja aslinya. Contoh: 5 → [3, 2], 10 → [2, 3, 3, 2].
+ */
+function pecahModul(jumlahKursi) {
+  if (jumlahKursi <= 3) return [jumlahKursi];
+  const sisa = jumlahKursi % 3;
+  const tiga = Math.floor(jumlahKursi / 3) - (sisa === 1 ? 1 : 0);
+  const dua = sisa === 0 ? 0 : sisa === 1 ? 2 : 1;
+  const modul = Array(tiga).fill(3);
+  if (dua === 2) return [2, ...modul, 2];
+  if (dua === 1) modul.push(2);
+  return modul;
+}
+
 export function buatMejaPutih(
   panjangMeja = UKURAN.mejaPutih.panjang,
   jumlahKursi = UKURAN.mejaPutih.jumlahKursi,
@@ -137,13 +152,20 @@ export function buatMejaPutih(
     roughness: 0.46,
   });
 
-  const jumlahSegmen = Math.ceil(jumlahKursi / 3);
-  const lebarSegmen = w / jumlahSegmen;
+  // Modul meja: panjang tiap modul sebanding jumlah kursinya
+  // (1 kursi = 0.6 m), lalu disesuaikan supaya totalnya = w.
+  const modul = pecahModul(jumlahKursi);
+  const satuan = w / jumlahKursi;
+  const segmen = [];
+  let xAwal = -w / 2;
+  for (const n of modul) {
+    segmen.push({ x: xAwal + (n * satuan) / 2, lebar: n * satuan });
+    xAwal += n * satuan;
+  }
 
-  const tinggiPanel = h - t - 0.085;
+  const tinggiPanel = UKURAN.mejaPutih.tinggiPanel ?? h - t - 0.085;
 
-  for (let i = 0; i < jumlahSegmen; i++) {
-    const x = -w / 2 + (i + 0.5) * lebarSegmen;
+  for (const { x, lebar: lebarSegmen } of segmen) {
 
     // Daun meja per segmen.
 
@@ -166,7 +188,7 @@ export function buatMejaPutih(
         0.025,
         putih,
         x,
-        0.085 + tinggiPanel / 2,
+        h - t - tinggiPanel / 2,
         -d / 2 + 0.035
       )
     );
@@ -190,13 +212,11 @@ export function buatMejaPutih(
   // BILAH KAYU VERTIKAL DI DEPAN DAUN MEJA
   // Tempat stopkontak seperti pada foto asli.
 
-  const tinggiBilah = 0.125;
+  const tinggiBilah = UKURAN.mejaPutih.tinggiBilah ?? 0.10;
   const tebalBilah = 0.038;
   const zBilah = -d / 2 + 0.035;
 
-  for (let i = 0; i < jumlahSegmen; i++) {
-    const x = -w / 2 + (i + 0.5) * lebarSegmen;
-
+  for (const { x, lebar: lebarSegmen } of segmen) {
     meja.add(
       box(
         lebarSegmen - 0.004,

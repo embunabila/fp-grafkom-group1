@@ -18,6 +18,7 @@ import {
   tinggiLantaiAuditorium,
   buatColliderAuditorium,
   lingkaranMenyentuhCollider,
+  tinggiPlafonDi,
 } from '../shared/layoutAuditorium.js';
 
 const JARAK_AMAN = 0.25;
@@ -79,7 +80,7 @@ function batasiPosisiKamera(camera) {
   posisi.y = THREE.MathUtils.clamp(
     posisi.y,
     tinggiLantai(posisi.x, posisi.z + JARAK_AMAN) + JARAK_AMAN,
-    tinggiPlafon - JARAK_AMAN
+    tinggiPlafonDi(posisi.x, posisi.z) - JARAK_AMAN
   );
 
   return !posisi.equals(posisiAwal);
@@ -260,7 +261,7 @@ export function buatKamera(renderer, kelas = null) {
 
     const y = Math.min(
       tinggiLantai(x, z) + TINGGI_MATA,
-      tinggiPlafon - JARAK_AMAN
+      tinggiPlafonDi(x, z) - JARAK_AMAN
     );
 
     camera.position.set(x, y, z);
@@ -561,7 +562,7 @@ export function buatKamera(renderer, kelas = null) {
 
     const targetY = Math.min(
       tinggiLantai(posisi.x, posisi.z) + TINGGI_MATA,
-      tinggiPlafon - JARAK_AMAN
+      tinggiPlafonDi(posisi.x, posisi.z) - JARAK_AMAN
     );
 
     // interpolasi eksponensial

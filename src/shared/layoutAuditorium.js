@@ -6,14 +6,16 @@ import { UKURAN } from './ukuran.js';
 // ============================================================
 
 export const AUDITORIUM = {
-  // 18° (bukan 20°): dengan ruangan asli 13.82 m, sudut 20° membuat
-  // ujung meja samping menabrak panel dinding.
+  // 18° (bukan 20°): sudut 20° membuat ujung meja samping
+  // menabrak panel dinding.
   sudut: 18,
   jumlahKursi: [5, 10, 5],
-  jarakKursi: UKURAN.kursi.jarak,      // 0.55 (diukur)
-  jarakLorong: UKURAN.lorong.lebar,    // 1.1 (diukur)
-  marginUjungMeja: 0.06,               // sisa meja di luar kursi paling ujung
-  geserSisiKeDalam: 0.10,
+  jarakKursi: UKURAN.kursi.jarak,      // 0.6 = 1 tempat duduk di modul meja
+  jarakLorong: UKURAN.lorong.lebar,    // 1.2 (diukur 1.08–1.47)
+  // sisa meja di luar kursi paling ujung: (jarak kursi − lebar kursi) / 2
+  // → lebar kelompok = jumlah kursi × 0.6 = pas modul meja 1.8 & 1.2 m
+  marginUjungMeja: (UKURAN.kursi.jarak - UKURAN.kursi.lebar) / 2,
+  geserSisiKeDalam: 0.30,              // supaya ujung luar meja samping tidak kena dinding
 };
 
 export function layoutAuditorium() {
@@ -104,11 +106,7 @@ export function offsetUndakan(x) {
 }
 
 export function zUndakan(x, baris) {
-  return (
-    UKURAN.areaDepan.kedalaman +
-    baris * UKURAN.undakan.kedalaman +
-    offsetUndakan(x)
-  );
+  return zTepiUndakan(baris) + offsetUndakan(x);
 }
 
 // ============================================================
@@ -155,6 +153,58 @@ export function posisiFurniturAuditorium(
 // Kotak anak tangga ada di depan tepi undakan, di tengah kedua lorong.
 // ============================================================
 
+// ============================================================
+// PLAFON BERTINGKAT
+// ============================================================
+
+// z tepi belakang plafon tingkat ke-i pada posisi x. Tepinya melengkung:
+// di tengah ruangan maju sejauh "lengkung", di dinding samping tepat sampaiZ.
+export function zBatasPlafon(i, x) {
+  const { tingkat, lengkung = 0 } = UKURAN.plafon;
+  const L = UKURAN.ruangan.lebar;
+  const t = tingkat[i];
+  if (i === tingkat.length - 1) return t.sampaiZ;     // tingkat terakhir: sampai dinding
+  return t.sampaiZ - lengkung * Math.cos(Math.PI * (x - L / 2) / L);
+}
+
+// tinggi plafon di titik (x, z), diukur dari lantai depan
+export function tinggiPlafonDi(x, z) {
+  const { tingkat } = UKURAN.plafon ?? {};
+  if (!tingkat) return UKURAN.ruangan.tinggiPlafon;
+  for (let i = 0; i < tingkat.length; i++) {
+    if (z < zBatasPlafon(i, x)) return tingkat[i].tinggi;
+  }
+  return tingkat[tingkat.length - 1].tinggi;
+}
+
+// Kedalaman undakan ke-i (0 = undakan 1). Bisa satu angka untuk semua
+// undakan, atau daftar per undakan (hasil ukur asli).
+export function kedalamanUndakan(i) {
+  const d = UKURAN.undakan.kedalaman;
+  return Array.isArray(d) ? d[Math.min(i, d.length - 1)] : d;
+}
+
+// z tepi depan undakan ke-i (bagian tengah, belum dimiringkan).
+// i = -1 → baris paling depan di lantai bawah (bukan undakan).
+export function zTepiUndakan(i) {
+  if (i < 0) {
+    return UKURAN.areaDepan.tepiBarisDepan ??
+      UKURAN.areaDepan.kedalaman - kedalamanUndakan(0);
+  }
+  let z = UKURAN.areaDepan.kedalaman;
+  for (let k = 0; k < i; k++) z += kedalamanUndakan(k);
+  return z;
+}
+
+// undakan nomor berapa yang ada di posisi z (0 = lantai depan)
+export function tingkatDiZ(z) {
+  let tingkat = 0;
+  for (let i = 0; i < UKURAN.undakan.jumlah; i++) {
+    if (z >= zTepiUndakan(i)) tingkat = i + 1;
+  }
+  return tingkat;
+}
+
 // Tinggi lantai di tingkat ke-n (0 = lantai paling bawah, n = di atas undakan ke-n).
 // Tinggi tiap undakan boleh berbeda (lihat UKURAN.undakan.tinggi).
 export function tinggiTingkat(n) {
@@ -172,9 +222,13 @@ export function cekunganUndakan(i) {
   const langkah = Math.round(tinggi / tStep);
   if (langkah < 2) return null;
 
-  const { batasKiri, batasKanan } = layoutAuditorium();
+  // Anak tangga menempel ke sisi kelompok meja TENGAH (seperti di foto),
+  // supaya ujung dalam meja samping yang miring tidak ikut terpotong.
+  const L = UKURAN.ruangan.lebar;
+  const { kelompok } = layoutAuditorium();
+  const jarak = kelompok[1].lebar / 2 + lebarCekungan / 2 + 0.03;
   return {
-    xs: [batasKiri, batasKanan],
+    xs: [L / 2 - jarak, L / 2 + jarak],
     lebar: lebarCekungan,
     level: langkah - 1,          // jumlah lantai cekung (20 cm → 1)
     kedalaman: dStep,
@@ -207,24 +261,7 @@ export function tinggiLantaiAuditorium(x, z) {
 
 function tinggiUndakanSaja(x, z) {
   const zKoreksi = z - offsetUndakan(x);
-
-  const {
-    jumlah,
-    tinggi,
-    kedalaman,
-  } = UKURAN.undakan;
-
-  const awal = UKURAN.areaDepan.kedalaman;
-
-  const tingkat = THREE.MathUtils.clamp(
-    Math.floor(
-      (zKoreksi - awal) / kedalaman
-    ) + 1,
-    0,
-    jumlah
-  );
-
-  return tinggiTingkat(tingkat);
+  return tinggiTingkat(tingkatDiZ(zKoreksi));
 }
 
 // ============================================================
@@ -254,22 +291,30 @@ export function buatGeometriUndakan(baris) {
     L,
   ];
 
-  const depan = [];
   const c = cekunganUndakan(baris);
+  const titikDepan = [];
 
+  // titik tepi depan biasa (dilewati kalau jatuh di dalam cekungan)
   titikX.forEach(x => {
-    if (c && c.xs.includes(x)) {
-      // takik (cekungan) di lorong: tepi depan mundur sedalam lantai cekung
-      const w = c.lebar / 2;
-      const zMundur = zUndakan(x, baris) + c.level * c.kedalaman;
-      depan.push({ x: x - w, z: zUndakan(x - w, baris) });
-      depan.push({ x: x - w, z: zMundur });
-      depan.push({ x: x + w, z: zMundur });
-      depan.push({ x: x + w, z: zUndakan(x + w, baris) });
-    } else {
-      depan.push({ x, z: zUndakan(x, baris) });
-    }
+    if (c && c.xs.some(xc => Math.abs(x - xc) < c.lebar / 2)) return;
+    titikDepan.push({ x, urut: 0, z: zUndakan(x, baris) });
   });
+
+  // takik (cekungan) di lorong: tepi depan mundur sedalam lantai cekung
+  if (c) {
+    const w = c.lebar / 2;
+    for (const xc of c.xs) {
+      const zMundur = zUndakan(xc, baris) + c.level * c.kedalaman;
+      titikDepan.push({ x: xc - w, urut: 0, z: zUndakan(xc - w, baris) });
+      titikDepan.push({ x: xc - w, urut: 1, z: zMundur });
+      titikDepan.push({ x: xc + w, urut: 0, z: zMundur });
+      titikDepan.push({ x: xc + w, urut: 1, z: zUndakan(xc + w, baris) });
+    }
+  }
+
+  const depan = titikDepan
+    .sort((a, b) => a.x - b.x || a.urut - b.urut)
+    .map(({ x, z }) => ({ x, z }));
 
   const belakang = [...titikX]
     .reverse()
