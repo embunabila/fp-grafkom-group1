@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
-import { tinggiTingkat } from '../shared/layoutAuditorium.js';
+import { tinggiTingkat, tingkatDiZ, tinggiPlafonDi } from '../shared/layoutAuditorium.js';
 import { box } from '../shared/helpers.js';
 import { buatMaterial, muatTekstur } from '../shared/materials.js';
 
@@ -93,19 +93,17 @@ export function buatPanelDinding() {
     for (let i = 0; i < jumlahBay; i++) {
       const z = 0.12 + (i + 0.5) * panjangBay;
 
-      const tingkat = THREE.MathUtils.clamp(
-        Math.floor(
-          (z - UKURAN.areaDepan.kedalaman) /
-          UKURAN.undakan.kedalaman
-        ) + 1,
-        0,
-        UKURAN.undakan.jumlah
-      );
+      const tingkat = tingkatDiZ(z);
 
       const yLantai = tinggiTingkat(tingkat);
 
       const dasarPanel = yLantai + 0.67;
-      const atasPanel = T - 0.10;
+      // ikut plafon bertingkat: ambil yang terendah di sepanjang bay
+      const xDinding = sisi === -1 ? 0 : L;
+      const atasPanel = Math.min(
+        tinggiPlafonDi(xDinding, z - panjangBay / 2 + 0.01),
+        tinggiPlafonDi(xDinding, z + panjangBay / 2 - 0.01)
+      ) - 0.10;
       const h = atasPanel - dasarPanel;
       const w = panjangBay - 0.025;
 

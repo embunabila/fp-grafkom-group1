@@ -23,11 +23,13 @@ import { box } from '../shared/helpers.js';
  */
 export function bahanKayu(panjang = 1, kedalaman = 1, gelap = false) {
   const mat = buatMaterial({ warna: 0xffffff, roughness: 0.55 });
-  // gambar mewakili kira-kira 1.2 m kayu
+  // Semua kayu meja pakai foto meja asli IF-105 (sama dgn meja mahasiswa).
+  // Gambar 2:1 mewakili ±1.2 m × 0.6 m kayu, serat memanjang.
+  // (parameter "gelap" dibiarkan supaya kode lama tidak error)
   mat.map = muatTekstur(
-    gelap ? 'textures/meja/kayu-gelap.jpg' : 'textures/meja/kayu.jpg',
+    'textures/ruangan/meja-foto.jpg',
     Math.max(1, panjang / 1.2),
-    Math.max(1, kedalaman / 1.2),
+    Math.max(1, kedalaman / 0.6),
   );
   mat.map.anisotropy = 8;   // tetap tajam saat dilihat miring
   return mat;

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { buatMaterial } from '../shared/materials.js';
 
-export function buatLampuPlafon() {
+// denganCahaya = false → lampu hanya menyala di permukaannya (tanpa SpotLight),
+// dipakai untuk sebagian lampu supaya web tidak berat.
+export function buatLampuPlafon(denganCahaya = true) {
   const lampu = new THREE.Group();
 
   const frame = buatMaterial({
@@ -54,10 +56,10 @@ export function buatLampuPlafon() {
 
   cahaya.castShadow = false;
 
-  lampu.add(cahaya, cahaya.target);
+  if (denganCahaya) lampu.add(cahaya, cahaya.target);
 
   lampu.userData.setNyala = (nyala) => {
-    cahaya.visible = nyala;
+    cahaya.visible = nyala && denganCahaya;
     diffuser.emissiveIntensity = nyala ? 1.5 : 0;
   };
 

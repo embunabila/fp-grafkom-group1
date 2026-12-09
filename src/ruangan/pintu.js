@@ -47,11 +47,15 @@ export function buatPintu() {
     side: THREE.DoubleSide,
   });
 
-  const samping = 0.25;
   const transom = 0.30;
 
-  const tinggiDaun = H - transom - 0.14;
-  const lebarOrange = 0.12;
+  // Kusen oranye lebar & tebal seperti di foto (bukan bilah tipis)
+  const lebarOrange = 0.20;     // lebar kusen oranye (kiri, kanan, atas)
+  const tebalOrange = 0.15;     // tebal kusen (depan → belakang)
+  const tinggiDaun = H - transom - lebarOrange;
+  // lebar kaca samping dihitung dari ukuran asli:
+  // total (kaca ke kaca) − bukaan (oranye ke oranye) − 2 kusen oranye
+  const samping = (W - (UKURAN.pintu.lebarBukaan ?? W - 0.74)) / 2 - lebarOrange;
 
   const kiri = samping + lebarOrange;
   const kanan = W - samping - lebarOrange;
@@ -131,7 +135,7 @@ export function buatPintu() {
       box(
         lebarOrange,
         H - transom,
-        0.095,
+        tebalOrange,
         orange,
         x,
         (H - transom) / 2,
@@ -143,11 +147,11 @@ export function buatPintu() {
   pintu.add(
     box(
       W - samping * 2,
-      0.14,
-      0.095,
+      lebarOrange,
+      tebalOrange,
       orange,
       W / 2,
-      H - transom - 0.07,
+      H - transom - lebarOrange / 2,
       0.025
     )
   );
@@ -305,8 +309,8 @@ export function buatPintu() {
 
   exit.position.set(
     W / 2,
-    H - transom - 0.07,
-    0.077
+    H - transom - lebarOrange / 2,
+    0.025 + tebalOrange / 2 + 0.003   // tepat di muka kusen atas
   );
 
   pintu.add(exit);

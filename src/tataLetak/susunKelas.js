@@ -7,6 +7,7 @@ import { buatMaterial } from '../shared/materials.js';
 import {
   posisiBaris,
   posisiJendelaBelakang,
+  buatTiangBelakang,
 } from '../ruangan/ruangan.js';
 import { buatJendela } from '../ruangan/jendela.js';
 import { buatPintu } from '../ruangan/pintu.js';
@@ -32,6 +33,8 @@ import {
   layoutAuditorium,
   posisiFurniturAuditorium,
   tinggiTingkat,
+  tinggiPlafonDi,
+  zBatasPlafon,
 } from '../shared/layoutAuditorium.js';
 
 export function susunKelas() {
@@ -70,10 +73,10 @@ const contohMeja = kelompok.map(k =>
 
 // Posisi meja terhadap tepi undakan.
 
-const posisiMejaLokal = 0.35;
+// Meja ±10 cm di belakang tepi undakan (perkiraan dari foto).
+const posisiMejaLokal = 0.10 + UKURAN.mejaPutih.kedalaman / 2;
 
-// Celah kecil (3 cm) supaya meja + kursi muat di undakan asli (1.21 m),
-// yang di kelompok samping jadi lebih sempit karena tepinya miring.
+// Celah kecil (3 cm) antara meja dan kursi.
 const jarakKursiDariMeja =
   UKURAN.mejaPutih.kedalaman / 2 +
   UKURAN.kursi.kedalaman / 2 +
@@ -193,8 +196,8 @@ kelas.userData.spawnJalan = {
   // Dua TV di sebelah papan tulis.
 
   for (const x of [
-    tengahKelas - 3.15,  // setengah papan (2.065) + celah 5 cm + setengah TV (1.025)
-    tengahKelas + 3.15,
+    tengahKelas - 3.28,  // setengah papan (2.065) + celah 10 cm (foto) + setengah TV (1.115)
+    tengahKelas + 3.28,
   ]) {
     const tv = buatTV();
 
@@ -208,7 +211,7 @@ kelas.userData.spawnJalan = {
   // KIRI papan tulis (dilihat dari kursi mahasiswa), dekat dinding papan,
   // dengan ruang jalan ±1 m sebelum baris mahasiswa paling depan.
 
-  const xDosen = tengahKelas - 1.5;
+  const xDosen = tengahKelas - 1.85;     // dari foto depan: meja dosen di bawah TV kiri, kiri papan
   const zMejaDosen = 1.3;                 // tepi depan meja ±1.65 m dari dinding papan
 
   const mejaDosen = buatMejaDosen();
@@ -252,7 +255,10 @@ kelas.userData.spawnJalan = {
   // PINTU MASUK
   // ==========================================================
 
-  const jarakPintu = 0.5;
+  // sama dengan ruangan.js: dinding di antara kedua pintu = 8.20 m (diukur)
+  const jarakPintu =
+    (lebar - (UKURAN.pintu.jarakAntarPintu ?? lebar - 1 - 2 * UKURAN.pintu.lebar)) / 2 -
+    UKURAN.pintu.lebar;
 
   const pintuKiri = buatPintu();
 
@@ -303,9 +309,15 @@ for (const x of posisiJendela) {
 for (const x of posisiJendela) {
   const ac = buatAC();
 
+  // tepat di atas jendela (dari foto), tidak lewat plafon
+  const atasJendela =
+    tinggiTingkat(UKURAN.undakan.jumlah) +
+    UKURAN.jendela.tinggiDariLantaiBelakang +
+    UKURAN.jendela.tinggi;
+
   ac.position.set(
     x,
-    tinggiPlafon - 0.45,
+    Math.min(atasJendela + 0.03, tinggiPlafon - 0.32),
     panjang - 0.15
   );
 
@@ -313,6 +325,15 @@ for (const x of posisiJendela) {
 
   kelas.add(ac);
 }
+
+  // ==========================================================
+  // TIANG PUTIH DINDING BELAKANG (tiang jam + 2 tiang ujung)
+  // ==========================================================
+
+  const putihTiang = buatMaterial({ warna: 0xf3f0e9, roughness: 0.85 });
+  for (const tiang of buatTiangBelakang(putihTiang)) {
+    kelas.add(tiang);
+  }
 
   // ==========================================================
   // JAM DIGITAL
@@ -381,7 +402,7 @@ for (const x of posisiJendela) {
   jam.position.set(
     lebar / 2,
     tinggiPlafon - 0.27,
-    panjang - 0.11
+    panjang - (UKURAN.dindingBelakang?.dalamTiangTengah ?? 0.6) - 0.03   // di muka tiang jam
   );
 
   jam.rotation.y = Math.PI;
@@ -419,7 +440,7 @@ for (const x of posisiJendela) {
 
       speaker.position.set(
         x,
-        tinggiPlafon - 0.40,
+        tinggiPlafonDi(x, z) - 0.40,
         z
       );
 
@@ -436,18 +457,32 @@ for (const x of posisiJendela) {
 
   kelas.userData.lampu = [];
 
-  for (let ix = 1; ix <= 4; ix++) {
-    for (let iz = 1; iz <= 5; iz++) {
-      const lampu = buatLampuPlafon();
+  // Lampu bulat dibuat BERBARIS di tengah tiap bagian plafon, mengikuti
+  // lengkungannya (seperti foto), jadi tidak ada yang jatuh di tepi tingkat.
+  const P = UKURAN.plafon;
+  const nTingkat = P.tingkat.length;
+  const zDepanTingkat = (i, x) => (i === 0 ? 0 : zBatasPlafon(i - 1, x));
+  const zBelakangTingkat = (i, x) => (i === nTingkat - 1 ? panjang : zBatasPlafon(i, x));
+  // di bagian plafon ke-i, pada posisi "f" (0 = tepi depan, 1 = tepi belakang)
+  const zDi = (i, f) => (x) => zDepanTingkat(i, x) + f * (zBelakangTingkat(i, x) - zDepanTingkat(i, x));
 
-      lampu.position.set(
-        (lebar / 5) * ix,
-        tinggiPlafon,
-        (panjang / 6) * iz
-      );
+  // [jumlah lampu, z(x), pakai SpotLight?]
+  const barisLampu = [
+    [6, zDi(0, 0.5), true],                 // plafon depan
+    [7, zDi(1, 0.5), true],                 // plafon tengah
+    [7, zDi(2, 0.3), true],                 // plafon belakang (lebih dalam → 2 baris)
+    [6, zDi(2, 0.72), false],
+  ];
+
+  for (const [jumlah, zLampu, denganCahaya] of barisLampu) {
+    for (let k = 0; k < jumlah; k++) {
+      const xL = lebar * (k + 0.5) / jumlah;
+      const zL = zLampu(xL);
+      const lampu = buatLampuPlafon(denganCahaya);
+
+      lampu.position.set(xL, tinggiPlafonDi(xL, zL), zL);
 
       kelas.add(lampu);
-
       kelas.userData.lampu.push(lampu);
     }
   }
