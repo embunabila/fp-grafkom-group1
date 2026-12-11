@@ -30,8 +30,6 @@ function buatSoketDinding() {
     roughness: 0.4,
   });
 
-  // Pelat stopkontak dengan sudut membulat.
-
   const plate = new THREE.Mesh(
     new RoundedBoxGeometry(
       0.085, 0.085, 0.014,
@@ -58,8 +56,6 @@ function buatSoketDinding() {
     return mesh;
   }
 
-  // Cekungan bulat tipe stopkontak Eropa.
-
   bulat(
     0.028, 0.002,
     cekungan,
@@ -72,8 +68,6 @@ function buatSoketDinding() {
     0, 0, 0.0095
   );
 
-  // Dua lubang pin.
-
   for (const x of [-0.012, 0.012]) {
     bulat(
       0.0038, 0.002,
@@ -81,8 +75,6 @@ function buatSoketDinding() {
       x, 0, 0.011
     );
   }
-
-  // Kontak grounding.
 
   for (const y of [-0.021, 0.021]) {
     grup.add(
@@ -97,10 +89,6 @@ function buatSoketDinding() {
   return grup;
 }
 
-/**
- * Pecah jumlah kursi jadi modul meja 3 kursi (1.8 m) & 2 kursi (1.2 m),
- * seperti meja aslinya. Contoh: 5 → [3, 2], 10 → [2, 3, 3, 2].
- */
 function pecahModul(jumlahKursi) {
   if (jumlahKursi <= 3) return [jumlahKursi];
   const sisa = jumlahKursi % 3;
@@ -152,8 +140,6 @@ export function buatMejaPutih(
     roughness: 0.46,
   });
 
-  // Modul meja: panjang tiap modul sebanding jumlah kursinya
-  // (1 kursi = 0.6 m), lalu disesuaikan supaya totalnya = w.
   const modul = pecahModul(jumlahKursi);
   const satuan = w / jumlahKursi;
   const segmen = [];
@@ -167,8 +153,6 @@ export function buatMejaPutih(
 
   for (const { x, lebar: lebarSegmen } of segmen) {
 
-    // Daun meja per segmen.
-
     meja.add(
       box(
         lebarSegmen - 0.003,
@@ -178,8 +162,6 @@ export function buatMejaPutih(
         x, h - t / 2, 0
       )
     );
-
-    // Panel depan putih.
 
     meja.add(
       box(
@@ -192,8 +174,6 @@ export function buatMejaPutih(
         -d / 2 + 0.035
       )
     );
-
-    // Rangka meja, bukan satu rangka panjang yang ditarik.
 
     const rangka = buatRangkaMeja({
       panjang: lebarSegmen,
@@ -208,9 +188,6 @@ export function buatMejaPutih(
 
     meja.add(rangka);
   }
-
-  // BILAH KAYU VERTIKAL DI DEPAN DAUN MEJA
-  // Tempat stopkontak seperti pada foto asli.
 
   const tinggiBilah = UKURAN.mejaPutih.tinggiBilah ?? 0.10;
   const tebalBilah = 0.038;
@@ -230,8 +207,6 @@ export function buatMejaPutih(
     );
   }
 
-  // Satu stopkontak untuk setiap tempat duduk.
-
   const contohSoket = buatSoketDinding();
 
   for (let i = 0; i < jumlahKursi; i++) {
@@ -248,8 +223,6 @@ export function buatMejaPutih(
 
     meja.add(soket);
   }
-
-  // Selang kabel putih melengkung di bawah bilah.
 
   for (const sisi of [-1, 1]) {
     const x = sisi * (w / 2 - 0.10);

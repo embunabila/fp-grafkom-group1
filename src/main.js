@@ -8,8 +8,6 @@ import { buatKamera } from './kursi/kamera.js';
 import { setupKlik } from './interaksi/klik.js';
 import { buatUI } from './elektronik/ui.js';
 
-// RENDERER
-
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
 });
@@ -32,8 +30,6 @@ const scene = new THREE.Scene();
 
 scene.background = new THREE.Color(0xc4d4df);
 
-// RUANGAN
-
 const ruangan = buatRuangan();
 
 scene.add(ruangan);
@@ -42,8 +38,6 @@ const kelas = susunKelas();
 
 scene.add(kelas);
 
-// CAHAYA
-
 const cahayaDasar = buatCahayaDasar();
 
 scene.add(cahayaDasar);
@@ -51,8 +45,6 @@ scene.add(cahayaDasar);
 const cahayaJendela = buatCahayaJendela();
 
 scene.add(cahayaJendela);
-
-// KAMERA DAN INTERAKSI
 
 const { camera, controls } = buatKamera(
   renderer,
@@ -64,8 +56,6 @@ setupKlik(
   scene,
   renderer.domElement
 );
-
-// UI
 
 buatUI({
   onLampu: (nyala) => {
@@ -84,8 +74,6 @@ buatUI({
       malam ? 0x101824 : 0xc4d4df
     );
 
-    // Pemandangan luar menjadi gelap saat malam.
-
     scene.traverse(objek => {
       if (
         objek.userData.pemandangan &&
@@ -99,16 +87,12 @@ buatUI({
   },
 });
 
-// RESIZE
-
 window.addEventListener('resize', () => {
   renderer.setSize(
     window.innerWidth,
     window.innerHeight
   );
 });
-
-// RENDER LOOP
 
 function animate() {
   requestAnimationFrame(animate);

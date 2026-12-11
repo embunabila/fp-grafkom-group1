@@ -44,8 +44,6 @@ export function buatPanelDinding() {
     roughness: 0.4,
   });
 
-  // Gradasi cahaya di permukaan panel kayu.
-
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 16;
@@ -98,7 +96,6 @@ export function buatPanelDinding() {
       const yLantai = tinggiTingkat(tingkat);
 
       const dasarPanel = yLantai + 0.67;
-      // ikut plafon bertingkat: ambil yang terendah di sepanjang bay
       const xDinding = sisi === -1 ? 0 : L;
       const atasPanel = Math.min(
         tinggiPlafonDi(xDinding, z - panjangBay / 2 + 0.01),
@@ -115,7 +112,6 @@ export function buatPanelDinding() {
         z
       );
 
-      // Setiap bidang dekoratif sedikit dimiringkan.
       const sudutPanel = THREE.MathUtils.degToRad(4);
 
       grup.rotation.y =
@@ -123,8 +119,6 @@ export function buatPanelDinding() {
           ? Math.PI / 2 + sudutPanel
           : -Math.PI / 2 - sudutPanel;
       panel.add(grup);
-
-      // Bagian bawah kayu mengikuti tinggi undakan.
 
       tambah(
         grup,
@@ -137,8 +131,6 @@ export function buatPanelDinding() {
         0
       );
 
-      // Bidang krem utama.
-
       tambah(
         grup,
         w,
@@ -147,8 +139,6 @@ export function buatPanelDinding() {
         krem,
         0, 0, 0
       );
-
-      // Panel kayu vertikal.
 
       const lebarKayu = w * 0.30;
       const xKayu = -w / 2 + lebarKayu / 2;
@@ -161,8 +151,6 @@ export function buatPanelDinding() {
         kayu,
         xKayu, 0, 0.018
       );
-
-      // Bilah panel abu-abu.
 
       const lebarBilah = w * 0.19;
       const xBilah = w / 2 - lebarBilah / 2;
@@ -191,8 +179,6 @@ export function buatPanelDinding() {
           0.043
         );
       }
-
-      // LED strip menempel di tepi panel kayu.
 
       const xLed = xKayu - lebarKayu / 2 + 0.014;
 

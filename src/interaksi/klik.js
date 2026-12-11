@@ -1,59 +1,25 @@
-// ============================================================
-// 🖱️ KLIK.JS — PEMILIK: NUHA
-// ------------------------------------------------------------
-// Sistem klik & sorot (hover) BERSAMA untuk semua barang.
-//
-// Cara pakai (untuk pemilik barang):
-//   barang.userData.onClick = () => { ...apa yang terjadi saat diklik... };
-//   → barang bisa DIKLIK  (kursor jadi "pointer" + barang menyala sedikit saat disorot)
-//
-//   barang.userData.bisaDisorot = true;
-//   → barang TIDAK bisa diklik, tapi tetap menyala sedikit saat disorot (dipakai semua meja)
-//
-// File ini yang mendeteksi klik/hover lalu memanggil onClick tersebut.
-//
-// ⚠️ PENTING: userData.onClick HILANG saat barang di-clone().
-//    Jadi untuk barang yang diperbanyak (kursi, meja), pasang onClick
-//    SETELAH clone (lihat contoh di tataLetak/susunKelas.js).
-//    (userData.bisaDisorot = true aman: boolean ikut ter-copy saat clone.)
-//
-// Hal-hal yang sudah ditangani (catatan dari Embun):
-//   ✅ Highlight TIDAK menular ke semua meja hasil clone()
-//      → material tidak diubah sama sekali; sorotan = lapisan tipis sementara
-//        (mesh overlay) yang dipasang saat disorot dan dilepas saat mouse pergi.
-//   ✅ Klik tidak ikut terpanggil setelah drag kamera (geser > 5 px diabaikan)
-//   ✅ Mode jalan / PointerLock (Della): raycaster pakai titik tengah layar (0, 0)
-//
-// TODO:
-//   🟡 [x] Highlight saat barang disorot mouse (hover)
-//   🟡 [x] Kursor berubah jadi "pointer" saat di atas barang yang bisa diklik
-// ============================================================
-
 import * as THREE from 'three';
 
-const AMBANG_DRAG = 5;   // px — geser lebih dari ini = drag kamera, bukan klik
+const AMBANG_DRAG = 5;
 
 export function setupKlik(camera, scene, kanvas) {
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
 
-  // Lapisan sorotan: biru muda, ditambahkan ke warna asli (additive) → barang tampak menyala sedikit.
   const bahanSorot = new THREE.MeshBasicMaterial({
     color: 0x5fa8ff,
     transparent: true,
     opacity: 0.28,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
-    polygonOffset: true,          // supaya tidak "berkedip" menempel di permukaan asli
+    polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
 
-  // ---------- pencarian barang ----------
   const adaOnClick = (o) => typeof o.userData.onClick === 'function';
   const bisaDisorot = (o) => adaOnClick(o) || o.userData.bisaDisorot === true;
 
-  // yang kena ray biasanya bagian kecil (kaki, sandaran) → naik ke induk yang punya penanda
   function cariInduk(obj, syarat) {
     while (obj && !syarat(obj)) obj = obj.parent;
     return obj;
@@ -66,7 +32,7 @@ export function setupKlik(camera, scene, kanvas) {
 
   function pointerKePosisi(e) {
     if (document.pointerLockElement === kanvas) {
-      mouse.set(0, 0);                                   // mode jalan: kursor terkunci di tengah layar
+      mouse.set(0, 0);
     } else {
       const kotak = kanvas.getBoundingClientRect();
       mouse.x = ((e.clientX - kotak.left) / kotak.width) * 2 - 1;
@@ -74,13 +40,11 @@ export function setupKlik(camera, scene, kanvas) {
     }
   }
 
-  /** Benda terdekat yang kena ray (abaikan yang disembunyikan). */
   function tembak() {
     raycaster.setFromCamera(mouse, camera);
     return raycaster.intersectObjects(scene.children, true).find((h) => terlihat(h.object));
   }
 
-  // ---------- sorotan (hover) ----------
   let barangHover = null;
   let lapisan = [];
   let kursorPointer = false;
@@ -91,9 +55,9 @@ export function setupKlik(camera, scene, kanvas) {
       if (o.isMesh && !o.isInstancedMesh && !o.userData.sorotan && o.visible) meshes.push(o);
     });
     for (const m of meshes) {
-      const lapis = new THREE.Mesh(m.geometry, bahanSorot);   // geometri dipakai bersama, tidak digandakan
+      const lapis = new THREE.Mesh(m.geometry, bahanSorot);
       lapis.userData.sorotan = true;
-      lapis.raycast = () => {};                                // lapisan tidak ikut kena ray
+      lapis.raycast = () => {};
       lapis.renderOrder = 1;
       m.add(lapis);
       lapisan.push(lapis);
@@ -123,7 +87,6 @@ export function setupKlik(camera, scene, kanvas) {
     setHover(kena ? cariInduk(kena.object, bisaDisorot) : null);
   }
 
-  // ---------- event ----------
   let downX = 0;
   let downY = 0;
   let menunggu = false;
@@ -131,10 +94,10 @@ export function setupKlik(camera, scene, kanvas) {
   const onPointerDown = (e) => { downX = e.clientX; downY = e.clientY; };
 
   const onPointerMove = (e) => {
-    if (e.pointerType === 'touch') return;      // layar sentuh tidak punya hover
-    if (e.buttons !== 0) { setHover(null); return; }   // sedang drag kamera → tidak usah menyorot
+    if (e.pointerType === 'touch') return;
+    if (e.buttons !== 0) { setHover(null); return; }
     pointerKePosisi(e);
-    if (menunggu) return;                       // maksimal 1 kali raycast per frame
+    if (menunggu) return;
     menunggu = true;
     requestAnimationFrame(() => { menunggu = false; perbaruiHover(); });
   };
@@ -143,7 +106,7 @@ export function setupKlik(camera, scene, kanvas) {
 
   const onClick = (e) => {
     const terkunci = document.pointerLockElement === kanvas;
-    if (!terkunci && Math.hypot(e.clientX - downX, e.clientY - downY) > AMBANG_DRAG) return;  // itu drag, bukan klik
+    if (!terkunci && Math.hypot(e.clientX - downX, e.clientY - downY) > AMBANG_DRAG) return;
 
     pointerKePosisi(e);
     const kena = tembak();
@@ -151,7 +114,6 @@ export function setupKlik(camera, scene, kanvas) {
     if (barang) barang.userData.onClick();
   };
 
-  // Di mode jalan (PointerLock) kamera bergerak tanpa mouse bergerak → cek hover berkala
   const timer = setInterval(() => {
     if (document.pointerLockElement === kanvas) { mouse.set(0, 0); perbaruiHover(); }
   }, 100);

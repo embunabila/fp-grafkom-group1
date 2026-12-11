@@ -40,8 +40,6 @@ export function buatMonitor() {
     return mesh;
   }
 
-  // Kaki monitor dan stand.
-
   tambah(
     0.22, 0.018, 0.16,
     hitam,
@@ -53,8 +51,6 @@ export function buatMonitor() {
     abu,
     0, 0.105, 0.035
   );
-
-  // Body monitor.
 
   const body = new THREE.Mesh(
     new RoundedBoxGeometry(
@@ -69,15 +65,11 @@ export function buatMonitor() {
 
   grup.add(body);
 
-  // Layar menghadap ke dosen (-Z).
-
   tambah(
     0.525, 0.302, 0.004,
     layar,
     0, 0.30, -0.020
   );
-
-  // Detail ventilasi belakang.
 
   for (let i = 0; i < 18; i++) {
     tambah(
@@ -88,8 +80,6 @@ export function buatMonitor() {
       0.020
     );
   }
-
-  // Keyboard.
 
   tambah(
     0.34, 0.015, 0.115,
@@ -108,8 +98,6 @@ export function buatMonitor() {
       );
     }
   }
-
-  // Mouse.
 
   const mouse = new THREE.Mesh(
     new RoundedBoxGeometry(
@@ -130,8 +118,6 @@ export function buatMonitor() {
     abu,
     0.255, 0.029, -0.17
   );
-
-  // Mikrofon dan docking station.
 
   tambah(
     0.17, 0.035, 0.12,
@@ -164,8 +150,6 @@ export function buatMonitor() {
 
   grup.add(kepalaMic);
 
-  // Remote TV dan AC.
-
   for (let i = 0; i < 2; i++) {
     const x = 0.46 + i * 0.095;
 
@@ -185,8 +169,6 @@ export function buatMonitor() {
       );
     }
   }
-
-  // Kabel komputer yang melengkung.
 
   function kabel(titik) {
     const path = new THREE.CatmullRomCurve3(

@@ -1,12 +1,3 @@
-// ============================================================
-// 💺 KURSIKANTOR.JS — PEMILIK: DELLA
-// ------------------------------------------------------------
-// Model kursi kantor hitam beroda berdasarkan foto IF-105.
-//
-// Titik pusat: tengah bawah kursi, di lantai.
-// Arah: menghadap -Z, sandaran di sisi +Z.
-// ============================================================
-
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buatMaterial, WARNA } from '../shared/materials.js';
@@ -22,7 +13,6 @@ function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
   return mesh;
 }
 
-// membuat pipa mengikuti jalur lengkung
 function pipaLengkung(
   titik,
   radius,
@@ -61,10 +51,6 @@ export function buatKursiKantor() {
   const tebalDudukan = 0.075;
   const tinggiSandaran = 0.52;
 
-  // ==========================================================
-  // 1. MATERIAL
-  // ==========================================================
-
   const plastik = buatMaterial({
     warna: WARNA.hitam,
     roughness: 0.45,
@@ -89,10 +75,6 @@ export function buatKursiKantor() {
     metalness: 0.65,
   });
 
-  // ==========================================================
-  // 2. DUDUKAN KURSI
-  // ==========================================================
-
   kursi.add(
     buatMesh(
       new RoundedBoxGeometry(
@@ -109,7 +91,6 @@ export function buatKursiKantor() {
     )
   );
 
-  // alas plastik di bawah bantalan
   kursi.add(
     buatMesh(
       new RoundedBoxGeometry(
@@ -126,7 +107,6 @@ export function buatKursiKantor() {
     )
   );
 
-  // mekanisme di bawah dudukan
   kursi.add(
     buatMesh(
       new RoundedBoxGeometry(
@@ -143,11 +123,6 @@ export function buatKursiKantor() {
     )
   );
 
-  // ==========================================================
-  // 3. TIANG PENYANGGA TENGAH / GAS LIFT
-  // ==========================================================
-
-  // tabung bagian luar
   kursi.add(
     pipa(
       0.037,
@@ -159,7 +134,6 @@ export function buatKursiKantor() {
     )
   );
 
-  // silinder bagian dalam
   kursi.add(
     pipa(
       0.022,
@@ -171,7 +145,6 @@ export function buatKursiKantor() {
     )
   );
 
-  // pelindung bagian atas gas lift
   kursi.add(
     pipa(
       0.032,
@@ -182,10 +155,6 @@ export function buatKursiKantor() {
       0
     )
   );
-
-  // ==========================================================
-  // 4. KAKI BINTANG LIMA CABANG
-  // ==========================================================
 
   kursi.add(
     pipa(
@@ -218,11 +187,9 @@ export function buatKursiKantor() {
   for (let i = 0; i < jumlahKaki; i++) {
     const kaki = new THREE.Group();
 
-    // setiap cabang berjarak 72 derajat
     kaki.rotation.y =
       i * Math.PI * 2 / jumlahKaki;
 
-    // cabang kaki sedikit menurun ke arah roda
     kaki.add(
       pipaLengkung(
         [
@@ -238,7 +205,6 @@ export function buatKursiKantor() {
       )
     );
 
-    // penghubung antara kaki dan roda
     kaki.add(
       pipa(
         0.022,
@@ -250,7 +216,6 @@ export function buatKursiKantor() {
       )
     );
 
-    // poros roda
     const poros = buatMesh(
       geoPoros,
       besi,
@@ -262,7 +227,6 @@ export function buatKursiKantor() {
     poros.rotation.z = Math.PI / 2;
     kaki.add(poros);
 
-    // roda caster ganda
     for (const sisi of [-1, 1]) {
       const roda = buatMesh(
         geoRoda,
@@ -280,10 +244,6 @@ export function buatKursiKantor() {
     kursi.add(kaki);
   }
 
-  // ==========================================================
-  // 5. SANDARAN KURSI
-  // ==========================================================
-
   const sandaran = new THREE.Group();
 
   sandaran.position.set(
@@ -297,7 +257,6 @@ export function buatKursiKantor() {
 
   const t = tinggiSandaran;
 
-  // profil lebar sandaran dari bawah ke atas
   function lebarSandaran(y) {
     const u = y / t;
 
@@ -306,14 +265,12 @@ export function buatKursiKantor() {
     );
   }
 
-  // lengkungan mengikuti punggung
   function lengkungSandaran(y) {
     return -0.035 * Math.sin(
       Math.PI * y / t
     );
   }
 
-  // rangka kiri dan kanan
   for (const sisi of [-1, 1]) {
     const titik = [];
 
@@ -336,7 +293,6 @@ export function buatKursiKantor() {
     );
   }
 
-  // rangka horizontal atas dan bawah
   for (const y of [0, t]) {
     const w = lebarSandaran(y);
 
@@ -355,7 +311,6 @@ export function buatKursiKantor() {
     );
   }
 
-  // menutup sambungan rangka pada keempat sudut sandaran
 const geoSambungan = new THREE.SphereGeometry(
   0.020,
   16,
@@ -378,9 +333,6 @@ for (const y of [0, t]) {
     );
   }
 }
-  // ==========================================================
-  // 6. CELAH HORIZONTAL PADA SANDARAN
-  // ==========================================================
 
   const jumlahBilah = 11;
 
@@ -409,7 +361,6 @@ for (const y of [0, t]) {
 
   kursi.add(sandaran);
 
-  // sambungan sandaran dengan alas dudukan
   kursi.add(
     buatMesh(
       new RoundedBoxGeometry(
@@ -425,10 +376,6 @@ for (const y of [0, t]) {
       0.19
     )
   );
-
-  // ==========================================================
-  // 7. ARMREST KIRI DAN KANAN
-  // ==========================================================
 
   for (const sisi of [-1, 1]) {
     const x = sisi * 0.245;
@@ -453,7 +400,6 @@ for (const y of [0, t]) {
       )
     );
 
-    // sambungan armrest ke alas
     kursi.add(
       buatMesh(
         new RoundedBoxGeometry(
@@ -470,10 +416,6 @@ for (const y of [0, t]) {
       )
     );
   }
-
-  // ==========================================================
-  // 8. TUAS PENGATUR TINGGI
-  // ==========================================================
 
   kursi.add(
     pipaLengkung(

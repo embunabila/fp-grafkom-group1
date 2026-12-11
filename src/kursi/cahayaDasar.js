@@ -1,17 +1,5 @@
-// ============================================================
-// 💺 CAHAYADASAR.JS — PEMILIK: DELLA
-// ------------------------------------------------------------
-// Cahaya dasar ruangan dan pengaturan mode siang/malam.
-//
-// AmbientLight    : pencahayaan merata.
-// HemisphereLight : cahaya atas dan pantulan lantai.
-//
-// Cahaya matahari dan lampu plafon diatur oleh modul lain.
-// ============================================================
-
 import * as THREE from 'three';
 
-// konfigurasi pencahayaan siang dan malam
 const MODE_CAHAYA = {
   siang: {
     warnaLangit: 0xf5f8ff,
@@ -36,7 +24,6 @@ export function buatCahayaDasar() {
   const grup = new THREE.Group();
   grup.name = 'Cahaya Dasar Ruangan';
 
-  // pencahayaan dari atas dan pantulan lantai
   const hemi = new THREE.HemisphereLight(
     MODE_CAHAYA.siang.warnaLangit,
     MODE_CAHAYA.siang.warnaLantai,
@@ -45,7 +32,6 @@ export function buatCahayaDasar() {
 
   hemi.name = 'Hemisphere Light';
 
-  // pencahayaan merata pada seluruh objek
   const ambient = new THREE.AmbientLight(
     MODE_CAHAYA.siang.warnaAmbient,
     MODE_CAHAYA.siang.intensitasAmbient
@@ -55,21 +41,17 @@ export function buatCahayaDasar() {
 
   grup.add(hemi, ambient);
 
-  // menyimpan mode pencahayaan aktif
   grup.userData.malam = false;
 
-  // dipanggil melalui main.js saat tombol siang/malam diklik
   grup.userData.setMalam = (malam) => {
     const mode = malam
       ? MODE_CAHAYA.malam
       : MODE_CAHAYA.siang;
 
-    // pengaturan hemisphere light
     hemi.color.setHex(mode.warnaLangit);
     hemi.groundColor.setHex(mode.warnaLantai);
     hemi.intensity = mode.intensitasHemi;
 
-    // pengaturan ambient light
     ambient.color.setHex(mode.warnaAmbient);
     ambient.intensity = mode.intensitasAmbient;
 

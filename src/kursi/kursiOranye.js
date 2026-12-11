@@ -1,12 +1,3 @@
-// ============================================================
-// 💺 KURSIORANYE.JS — PEMILIK: DELLA
-// ------------------------------------------------------------
-// Model kursi dosen berdasarkan foto ruang kelas IF-105.
-//
-// Titik pusat: tengah bawah kursi, di lantai.
-// Arah: menghadap -Z, sandaran di sisi +Z.
-// ============================================================
-
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { UKURAN } from '../shared/ukuran.js';
@@ -26,7 +17,6 @@ function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
   return mesh;
 }
 
-// Membuat jalur dengan belokan membulat
 function jalurLengkung(titik, radius, tertutup = false) {
   const points = titik.map(p => new THREE.Vector3(...p));
   const path = new THREE.CurvePath();
@@ -113,7 +103,6 @@ function buatPipaLengkung(
   return buatMesh(geometry, material);
 }
 
-// tekstur serat kain sintetis
 function buatTeksturKain() {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
@@ -124,7 +113,6 @@ function buatTeksturKain() {
   ctx.fillStyle = '#d8d8d8';
   ctx.fillRect(0, 0, 64, 64);
 
-  // serat horizontal
   for (let y = 0; y < 64; y += 8) {
     ctx.fillStyle = '#b0b0b0';
     ctx.fillRect(0, y, 64, 3);
@@ -133,7 +121,6 @@ function buatTeksturKain() {
     ctx.fillRect(0, y + 3, 64, 2);
   }
 
-  // serat vertikal
   for (let x = 0; x < 64; x += 8) {
     ctx.fillStyle = 'rgba(80, 80, 80, 0.15)';
     ctx.fillRect(x, 0, 2, 64);
@@ -150,10 +137,6 @@ function buatTeksturKain() {
   return tekstur;
 }
 
-// ============================================================
-// MODEL KURSI ORANYE
-// ============================================================
-
 export function buatKursiOranye() {
   const kursi = new THREE.Group();
   kursi.name = 'Kursi Oranye Dosen';
@@ -167,10 +150,6 @@ export function buatKursiOranye() {
 
   const r = 0.014;
   const bawahDudukan = tinggiDudukan - tebalDudukan / 2;
-
-  // ==========================================================
-  // 1. MATERIAL
-  // ==========================================================
 
   const oranye = buatMaterial({
     warna: WARNA.oranye,
@@ -198,7 +177,6 @@ export function buatKursiOranye() {
     roughness: 0.24,
   });
 
-  // menggunakan kembali tekstur chrome dari kursi besi
   const roughnessBesi = muatTekstur(
     'textures/kursi/besi.jpg'
   );
@@ -218,10 +196,6 @@ export function buatKursiOranye() {
   besi.envMap = refleksi;
   besi.envMapIntensity = 1.2;
 
-  // ==========================================================
-  // 2. DUDUKAN HITAM
-  // ==========================================================
-
   const geoDudukan = new RoundedBoxGeometry(
     lebar - 0.055,
     tebalDudukan,
@@ -240,7 +214,6 @@ export function buatKursiOranye() {
     )
   );
 
-  // alas penyangga dudukan
   const geoAlas = new RoundedBoxGeometry(
     lebar - 0.09,
     0.035,
@@ -259,16 +232,11 @@ export function buatKursiOranye() {
     )
   );
 
-  // ==========================================================
-  // 3. RANGKA CANTILEVER CHROME
-  // ==========================================================
-
   const xRangka = lebar / 2 - 0.045;
   const zDepan = -kedalaman / 2 + 0.035;
   const zBelakang = kedalaman / 2 + 0.035;
   const yLantai = r + 0.003;
 
-  // satu rangka besi berbentuk U
   const titikRangka = [
     [-xRangka, bawahDudukan, zDepan],
     [-xRangka, yLantai, zDepan - 0.025],
@@ -287,7 +255,6 @@ export function buatKursiOranye() {
     )
   );
 
-  // rangka horizontal di bawah jok
   for (const sisi of [-1, 1]) {
     const x = sisi * xRangka;
 
@@ -304,7 +271,6 @@ export function buatKursiOranye() {
     );
   }
 
-  // pelindung rangka yang bersentuhan dengan lantai
   for (const x of [-xRangka, xRangka]) {
     for (const z of [-0.13, 0.21]) {
       kursi.add(
@@ -325,10 +291,6 @@ export function buatKursiOranye() {
     }
   }
 
-  // ==========================================================
-  // 4. SANDARAN ORANYE MELENGKUNG
-  // ==========================================================
-
   const sandaran = new THREE.Group();
 
   sandaran.position.set(
@@ -342,7 +304,6 @@ export function buatKursiOranye() {
   const t = tinggiSandaran;
   const w = 0.23;
 
-  // profil dua dimensi sandaran
   const profil = new THREE.Shape();
 
   profil.moveTo(-0.14, 0);
@@ -375,7 +336,6 @@ export function buatKursiOranye() {
 
   profil.closePath();
 
-  // lengkungan sandaran mengikuti bentuk punggung
   function lengkungPunggung(y) {
     const u = THREE.MathUtils.clamp(y / t, 0, 1);
 
@@ -397,7 +357,6 @@ export function buatKursiOranye() {
 
   geoSandaran.translate(0, 0, -0.009);
 
-  // deformasi vertex untuk memberi lengkungan
   const posisi = geoSandaran.attributes.position;
 
   for (let i = 0; i < posisi.count; i++) {
@@ -419,10 +378,8 @@ export function buatKursiOranye() {
     buatMesh(geoSandaran, oranye)
   );
 
-  // rangka plastik mengelilingi sandaran
   const titikProfil = profil.getPoints(8);
 
-  // menghindari titik awal dan akhir yang sama
   if (
     titikProfil[0].distanceTo(
       titikProfil[titikProfil.length - 1]
@@ -462,10 +419,6 @@ export function buatKursiOranye() {
 
   kursi.add(sandaran);
 
-  // ==========================================================
-  // 5. DUA SANDARAN TANGAN / ARMREST
-  // ==========================================================
-
   for (const sisi of [-1, 1]) {
     const x = sisi * (lebar / 2 - 0.025);
 
@@ -489,7 +442,6 @@ export function buatKursiOranye() {
       )
     );
 
-    // sambungan armrest ke alas jok
     kursi.add(
       buatMesh(
         new RoundedBoxGeometry(
@@ -507,7 +459,6 @@ export function buatKursiOranye() {
     );
   }
 
-  // penyangga antara sandaran dan alas dudukan
   kursi.add(
     buatMesh(
       new RoundedBoxGeometry(

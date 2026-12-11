@@ -1,21 +1,13 @@
 import * as THREE from 'three';
 import { UKURAN } from './ukuran.js';
 
-// ============================================================
-// KONFIGURASI AUDITORIUM
-// ============================================================
-
 export const AUDITORIUM = {
-  // 18° (bukan 20°): sudut 20° membuat ujung meja samping
-  // menabrak panel dinding.
   sudut: 18,
   jumlahKursi: [5, 10, 5],
-  jarakKursi: UKURAN.kursi.jarak,      // 0.6 = 1 tempat duduk di modul meja
-  jarakLorong: UKURAN.lorong.lebar,    // 1.2 (diukur 1.08–1.47)
-  // sisa meja di luar kursi paling ujung: (jarak kursi − lebar kursi) / 2
-  // → lebar kelompok = jumlah kursi × 0.6 = pas modul meja 1.8 & 1.2 m
+  jarakKursi: UKURAN.kursi.jarak,
+  jarakLorong: UKURAN.lorong.lebar,
   marginUjungMeja: (UKURAN.kursi.jarak - UKURAN.kursi.lebar) / 2,
-  geserSisiKeDalam: 0.30,              // supaya ujung luar meja samping tidak kena dinding
+  geserSisiKeDalam: 0.30,
 };
 
 export function layoutAuditorium() {
@@ -80,10 +72,6 @@ export function layoutAuditorium() {
   };
 }
 
-// ============================================================
-// BENTUK TEPI UNDAKAN
-// ============================================================
-
 export function offsetUndakan(x) {
   const {
     batasKiri,
@@ -108,10 +96,6 @@ export function offsetUndakan(x) {
 export function zUndakan(x, baris) {
   return zTepiUndakan(baris) + offsetUndakan(x);
 }
-
-// ============================================================
-// POSISI FURNITUR DALAM KOORDINAT AUDITORIUM
-// ============================================================
 
 export function posisiFurniturAuditorium(
   kelompok,
@@ -141,33 +125,14 @@ export function posisiFurniturAuditorium(
   };
 }
 
-// ============================================================
-// TINGGI LANTAI PADA POSISI X DAN Z
-// ============================================================
-
-// ============================================================
-// ANAK TANGGA DI LORONG
-// ------------------------------------------------------------
-// Tiap undakan naik 20 cm lewat 2 anak tangga @10 cm:
-// lantai bawah → 1 kotak anak tangga (10 cm) → lantai undakan (20 cm).
-// Kotak anak tangga ada di depan tepi undakan, di tengah kedua lorong.
-// ============================================================
-
-// ============================================================
-// PLAFON BERTINGKAT
-// ============================================================
-
-// z tepi belakang plafon tingkat ke-i pada posisi x. Tepinya melengkung:
-// di tengah ruangan maju sejauh "lengkung", di dinding samping tepat sampaiZ.
 export function zBatasPlafon(i, x) {
   const { tingkat, lengkung = 0 } = UKURAN.plafon;
   const L = UKURAN.ruangan.lebar;
   const t = tingkat[i];
-  if (i === tingkat.length - 1) return t.sampaiZ;     // tingkat terakhir: sampai dinding
+  if (i === tingkat.length - 1) return t.sampaiZ;
   return t.sampaiZ - lengkung * Math.cos(Math.PI * (x - L / 2) / L);
 }
 
-// tinggi plafon di titik (x, z), diukur dari lantai depan
 export function tinggiPlafonDi(x, z) {
   const { tingkat } = UKURAN.plafon ?? {};
   if (!tingkat) return UKURAN.ruangan.tinggiPlafon;
@@ -177,15 +142,11 @@ export function tinggiPlafonDi(x, z) {
   return tingkat[tingkat.length - 1].tinggi;
 }
 
-// Kedalaman undakan ke-i (0 = undakan 1). Bisa satu angka untuk semua
-// undakan, atau daftar per undakan (hasil ukur asli).
 export function kedalamanUndakan(i) {
   const d = UKURAN.undakan.kedalaman;
   return Array.isArray(d) ? d[Math.min(i, d.length - 1)] : d;
 }
 
-// z tepi depan undakan ke-i (bagian tengah, belum dimiringkan).
-// i = -1 → baris paling depan di lantai bawah (bukan undakan).
 export function zTepiUndakan(i) {
   if (i < 0) {
     return UKURAN.areaDepan.tepiBarisDepan ??
@@ -196,7 +157,6 @@ export function zTepiUndakan(i) {
   return z;
 }
 
-// undakan nomor berapa yang ada di posisi z (0 = lantai depan)
 export function tingkatDiZ(z) {
   let tingkat = 0;
   for (let i = 0; i < UKURAN.undakan.jumlah; i++) {
@@ -205,8 +165,6 @@ export function tingkatDiZ(z) {
   return tingkat;
 }
 
-// Tinggi lantai di tingkat ke-n (0 = lantai paling bawah, n = di atas undakan ke-n).
-// Tinggi tiap undakan boleh berbeda (lihat UKURAN.undakan.tinggi).
 export function tinggiTingkat(n) {
   const t = UKURAN.undakan.tinggi;
   let y = 0;
@@ -214,23 +172,19 @@ export function tinggiTingkat(n) {
   return y;
 }
 
-// Cekungan anak tangga di lorong untuk undakan ke-i (null kalau undakan
-// cukup 1 langkah). Hasil: posisi tengah kedua lorong + jumlah level cekung.
 export function cekunganUndakan(i) {
   const { tinggi: tStep, kedalaman: dStep, lebarCekungan } = UKURAN.anakTangga;
   const tinggi = UKURAN.undakan.tinggi[i] || 0;
   const langkah = Math.round(tinggi / tStep);
   if (langkah < 2) return null;
 
-  // Anak tangga menempel ke sisi kelompok meja TENGAH (seperti di foto),
-  // supaya ujung dalam meja samping yang miring tidak ikut terpotong.
   const L = UKURAN.ruangan.lebar;
   const { kelompok } = layoutAuditorium();
   const jarak = kelompok[1].lebar / 2 + lebarCekungan / 2 + 0.03;
   return {
     xs: [L / 2 - jarak, L / 2 + jarak],
     lebar: lebarCekungan,
-    level: langkah - 1,          // jumlah lantai cekung (20 cm → 1)
+    level: langkah - 1,
     kedalaman: dStep,
     tStep,
   };
@@ -239,7 +193,6 @@ export function cekunganUndakan(i) {
 export function tinggiLantaiAuditorium(x, z) {
   const y = tinggiUndakanSaja(x, z);
 
-  // Apakah titik ada di dalam cekungan anak tangga?
   for (let i = 0; i < UKURAN.undakan.jumlah; i++) {
     const c = cekunganUndakan(i);
     if (!c) continue;
@@ -248,7 +201,7 @@ export function tinggiLantaiAuditorium(x, z) {
       const zTepi = zUndakan(xc, i);
       const zBelakang = zTepi + c.level * c.kedalaman;
       if (z >= zBelakang) continue;
-      if (y < tinggiTingkat(i + 1) - 1e-6) continue;   // masih di depan undakan ini
+      if (y < tinggiTingkat(i + 1) - 1e-6) continue;
       const k = Math.min(
         c.level,
         Math.max(1, Math.floor((z - zTepi) / c.kedalaman) + 1)
@@ -263,10 +216,6 @@ function tinggiUndakanSaja(x, z) {
   const zKoreksi = z - offsetUndakan(x);
   return tinggiTingkat(tingkatDiZ(zKoreksi));
 }
-
-// ============================================================
-// GEOMETRI LANTAI BERBENTUK AUDITORIUM
-// ============================================================
 
 export function buatGeometriUndakan(baris) {
   const {
@@ -294,13 +243,11 @@ export function buatGeometriUndakan(baris) {
   const c = cekunganUndakan(baris);
   const titikDepan = [];
 
-  // titik tepi depan biasa (dilewati kalau jatuh di dalam cekungan)
   titikX.forEach(x => {
     if (c && c.xs.some(xc => Math.abs(x - xc) < c.lebar / 2)) return;
     titikDepan.push({ x, urut: 0, z: zUndakan(x, baris) });
   });
 
-  // takik (cekungan) di lorong: tepi depan mundur sedalam lantai cekung
   if (c) {
     const w = c.lebar / 2;
     for (const xc of c.xs) {
@@ -360,10 +307,6 @@ export function buatGeometriUndakan(baris) {
   return geo;
 }
 
-// ============================================================
-// BOUNDING BOX LOKAL UNTUK FURNITUR MIRING
-// ============================================================
-
 const cacheBoundingBox = new WeakMap();
 
 function ambilBoxLokal(objek) {
@@ -406,14 +349,10 @@ function ambilBoxLokal(objek) {
   return hasil;
 }
 
-// Oriented bounding box pada bidang XZ.
-
 export function buatColliderAuditorium(objek) {
   if (!objek.visible) {
     return null;
   }
-
-  // Objek lain tetap menggunakan AABB biasa.
 
   if (!objek.userData.auditorium) {
     const b = new THREE.Box3()
@@ -478,10 +417,6 @@ export function buatColliderAuditorium(objek) {
   };
 }
 
-// ============================================================
-// COLLISION PENGGUNA DENGAN FURNITUR MIRING
-// ============================================================
-
 export function lingkaranMenyentuhCollider(
   x, z, radius, b
 ) {
@@ -511,11 +446,6 @@ export function lingkaranMenyentuhCollider(
     radius * radius
   );
 }
-
-// ============================================================
-// COLLISION ANTAR FURNITUR
-// Separating Axis Theorem
-// ============================================================
 
 export function colliderBertabrakan(a, b) {
   if (
@@ -556,7 +486,6 @@ export function colliderBertabrakan(a, b) {
   return true;
 }
 
-// UV mapping agar tekstur lantai tetap mengikuti koordinat dunia.
 function aturUVLantai(geo) {
 
   const posisi = geo.attributes.position;
@@ -587,9 +516,6 @@ function aturUVLantai(geo) {
 
 }
 
-// Lantai cekung anak tangga di lorong (dipasang di ruangan.js).
-// Tiap level: bidang dari tepi depan undakan sampai sedalam 1 langkah,
-// tingginya 10 cm per level di atas lantai di depannya.
 export function buatGeometriCekungan(baris) {
   const c = cekunganUndakan(baris);
   if (!c) return [];
@@ -604,7 +530,7 @@ export function buatGeometriCekungan(baris) {
       const zB = zTepi + k * c.kedalaman;
       const titik = k === 1
         ? [
-            { x: xc - w, z: zUndakan(xc - w, baris) },   // tepi miring sisi samping
+            { x: xc - w, z: zUndakan(xc - w, baris) },
             { x: xc,     z: zTepi },
             { x: xc + w, z: zTepi },
             { x: xc + w, z: zB },

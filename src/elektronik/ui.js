@@ -1,14 +1,3 @@
-// ============================================================
-// UI.JS — PEMILIK: EMBUN
-// ------------------------------------------------------------
-// Panel kecil di pojok kiri atas:
-//   - judul + tombol Lampu dan Siang / Malam
-//   - tombol bulat "?" : petunjuk kontrol muncul saat disentuh
-//     (hover), dan hilang lagi saat kursor pergi.
-// Tombol tidak mengatur lampu secara langsung; ia hanya memanggil
-// fungsi yang dikirim dari main.js (onLampu, onMalam).
-// ============================================================
-
 const CSS = `
 .ui-panel {
   position: fixed; top: 12px; left: 12px; z-index: 10;
@@ -33,13 +22,12 @@ const CSS = `
 }
 .ui-panel.buka .ui-tanya { background: #fff; color: #222; }
 
-/* Kartu petunjuk menempel tepat di bawah panel. */
 .ui-kartu {
   display: none; position: absolute; top: 100%; left: 0; width: 290px; box-sizing: border-box;
   margin-top: 6px; padding: 10px 12px; border-radius: 8px;
   background: rgba(20, 20, 22, 0.92); box-shadow: 0 4px 14px rgba(0,0,0,0.35);
 }
-.ui-kartu::before {          /* jembatan tak terlihat supaya kartu tidak hilang saat kursor turun */
+.ui-kartu::before {
   content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px;
 }
 .ui-panel.buka .ui-kartu { display: block; }
@@ -96,8 +84,6 @@ export function buatUI({ onLampu, onMalam } = {}) {
     <div class="ui-kartu">${PETUNJUK}</div>
   `;
 
-  // Petunjuk muncul saat "?" disentuh kursor, tetap terbuka selama kursor
-  // ada di atas "?" atau kartunya, lalu hilang saat kursor pergi.
   const tanya = panel.querySelector('.ui-tanya');
   const kartu = panel.querySelector('.ui-kartu');
   let timerTutup = null;
@@ -107,7 +93,6 @@ export function buatUI({ onLampu, onMalam } = {}) {
     el.addEventListener('mouseenter', buka);
     el.addEventListener('mouseleave', tutup);
   }
-  // Di layar sentuh tidak ada hover, jadi "?" juga bisa diketuk untuk buka/tutup.
   tanya.addEventListener('click', () => panel.classList.toggle('buka'));
 
   const wadahTombol = panel.querySelector('.ui-tombol');
@@ -121,14 +106,14 @@ export function buatUI({ onLampu, onMalam } = {}) {
   let lampuNyala = true;
   if (onLampu) tombol('Lights', (b) => {
     lampuNyala = !lampuNyala;
-    b.classList.toggle('aktif', !lampuNyala);   // tombol berwarna saat lampu dimatikan
+    b.classList.toggle('aktif', !lampuNyala);
     onLampu(lampuNyala);
   });
 
   let malam = false;
   if (onMalam) tombol('Day / Night', (b) => {
     malam = !malam;
-    b.classList.toggle('aktif', malam);         // tombol berwarna saat mode malam
+    b.classList.toggle('aktif', malam);
     onMalam(malam);
   });
 

@@ -15,8 +15,6 @@ export function buatJendela(
   const tebal = 0.045;
   const depth = 0.075;
 
-  // MATERIAL KUSEN ALUMINIUM
-
   const aluminium = buatMaterial({
     warna: 0xe1e3df,
     metalness: 0.35,
@@ -39,8 +37,6 @@ export function buatJendela(
     side: THREE.DoubleSide,
   });
 
-  // PEMANDANGAN POHON
-
   const texture = muatTekstur(
     'textures/ruangan/pohon-foto.jpg'
   );
@@ -59,9 +55,6 @@ export function buatJendela(
     })
   );
 
-  // Berada tepat di belakang kaca,
-  // bukan jauh di luar dinding.
-
   pemandangan.position.set(
     0,
     h / 2,
@@ -71,8 +64,6 @@ export function buatJendela(
   pemandangan.userData.pemandangan = true;
 
   jendela.add(pemandangan);
-
-  // KUSEN VERTIKAL
 
   for (const x of [
     -w / 2 + tebal / 2,
@@ -91,8 +82,6 @@ export function buatJendela(
     );
   }
 
-  // KUSEN HORIZONTAL
-
   for (const y of [
     tebal / 2,
     h - tebal / 2,
@@ -109,8 +98,6 @@ export function buatJendela(
       )
     );
   }
-
-  // TIGA PANEL KACA DALAM SATU SECTION
 
   const jumlahPanel = 3;
 
@@ -141,8 +128,6 @@ export function buatJendela(
 
     jendela.add(panelKaca);
 
-    // Karet tepi kaca.
-
     for (const sisi of [-1, 1]) {
       jendela.add(
         box(
@@ -156,8 +141,6 @@ export function buatJendela(
         )
       );
     }
-
-    // Pemisah antar kaca.
 
     if (i < jumlahPanel - 1) {
       jendela.add(
@@ -173,8 +156,6 @@ export function buatJendela(
       );
     }
   }
-
-  // AMBANG BAWAH JENDELA
 
   jendela.add(
     box(

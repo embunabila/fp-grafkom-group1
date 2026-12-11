@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { buatMaterial } from '../shared/materials.js';
 
-// denganCahaya = false → lampu hanya menyala di permukaannya (tanpa SpotLight),
-// dipakai untuk sebagian lampu supaya web tidak berat.
 export function buatLampuPlafon(denganCahaya = true) {
   const lampu = new THREE.Group();
 
@@ -39,8 +37,6 @@ export function buatLampuPlafon(denganCahaya = true) {
   disk.position.y = -0.022;
 
   lampu.add(disk);
-
-  // Cahaya diarahkan ke bawah, bukan ke plafon.
 
   const cahaya = new THREE.SpotLight(
     0xfffaf2,

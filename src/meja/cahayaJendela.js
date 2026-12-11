@@ -1,30 +1,7 @@
-// ============================================================
-// 🪑 CAHAYAJENDELA.JS — PEMILIK: NUHA
-// ------------------------------------------------------------
-// Cahaya matahari yang masuk dari jendela (sisi KANAN kelas, x = lebar).
-// Ini LAMPU UTAMA yang membuat BAYANGAN.
-//
-// Yang diatur di sini:
-//   • arah    : dari luar dinding kanan, agak tinggi (sekitar 35° dari lantai)
-//   • warna   : kuning hangat (matahari pagi/siang)
-//   • bayangan: area bayangan DIHITUNG OTOMATIS dari ukuran ruangan,
-//               jadi pas menutupi seluruh kelas (tidak terlalu luas → bayangan tajam)
-//
-// Dipakai di main.js:
-//   const cahayaJendela = buatCahayaJendela();
-//   scene.add(cahayaJendela);
-//   cahayaJendela.userData.setMalam(true/false);   // dari tombol UI (Aturan 10)
-//
-// TODO:
-//   🔴 [x] Arahkan dari sisi jendela yang benar (kanan, sama dengan jendela di susunKelas)
-//   🟠 [x] Intensity & warna hangat
-//   🟠 [x] Area bayangan (shadow.camera) otomatis pas dengan ruangan
-// ============================================================
-
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 
-const INTENSITAS_SIANG = 1.45;   // kalau kelas terlalu terang saat digabung → kecilkan di sini (Aturan 8)
+const INTENSITAS_SIANG = 1.45;
 
 export function buatCahayaJendela() {
   const grup = new THREE.Group();
@@ -49,17 +26,14 @@ export function buatCahayaJendela() {
   matahari.shadow.normalBias = 0.03;
 
   grup.add(matahari);
-  grup.add(matahari.target);   // target wajib ikut masuk scene
+  grup.add(matahari.target);
 
-  // ---- Area bayangan otomatis ----
-  // Kotak bayangan (shadow.camera) harus menutupi seluruh ruangan, tapi jangan kebesaran,
-  // karena makin luas makin buram. Kita hitung: ke-8 pojok ruangan dilihat dari arah cahaya.
   matahari.updateMatrixWorld(true);
   matahari.target.updateMatrixWorld(true);
   const lihat = new THREE.Matrix4().lookAt(matahari.position, matahari.target.position, new THREE.Vector3(0, 1, 0));
-  const sumbuX = new THREE.Vector3().setFromMatrixColumn(lihat, 0);   // kanan (dari sudut pandang cahaya)
-  const sumbuY = new THREE.Vector3().setFromMatrixColumn(lihat, 1);   // atas
-  const sumbuZ = new THREE.Vector3().setFromMatrixColumn(lihat, 2);   // belakang (cahaya melihat ke -Z)
+  const sumbuX = new THREE.Vector3().setFromMatrixColumn(lihat, 0);
+  const sumbuY = new THREE.Vector3().setFromMatrixColumn(lihat, 1);
+  const sumbuZ = new THREE.Vector3().setFromMatrixColumn(lihat, 2);
 
   const batas = { kiri: Infinity, kanan: -Infinity, bawah: Infinity, atas: -Infinity, dekat: Infinity, jauh: -Infinity };
   for (const x of [0, lebar]) for (const y of [0, tinggiPlafon]) for (const z of [0, panjang]) {
@@ -69,7 +43,7 @@ export function buatCahayaJendela() {
     batas.bawah = Math.min(batas.bawah, py); batas.atas = Math.max(batas.atas, py);
     batas.dekat = Math.min(batas.dekat, pz); batas.jauh = Math.max(batas.jauh, pz);
   }
-  const m = 0.5;   // margin
+  const m = 0.5;
   const cam = matahari.shadow.camera;
   cam.left = batas.kiri - m;   cam.right = batas.kanan + m;
   cam.bottom = batas.bawah - m; cam.top = batas.atas + m;
@@ -77,7 +51,6 @@ export function buatCahayaJendela() {
   cam.far = batas.jauh + m;
   cam.updateProjectionMatrix();
 
-  // ---- dipanggil saat mode malam (tombol di ui.js) ----
   grup.userData.matahari = matahari;
   grup.userData.setMalam = (malam) => {
     matahari.intensity = malam ? 0 : INTENSITAS_SIANG;

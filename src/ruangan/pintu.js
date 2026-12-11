@@ -49,12 +49,9 @@ export function buatPintu() {
 
   const transom = 0.30;
 
-  // Kusen oranye lebar & tebal seperti di foto (bukan bilah tipis)
-  const lebarOrange = 0.20;     // lebar kusen oranye (kiri, kanan, atas)
-  const tebalOrange = 0.15;     // tebal kusen (depan → belakang)
+  const lebarOrange = 0.20;
+  const tebalOrange = 0.15;
   const tinggiDaun = H - transom - lebarOrange;
-  // lebar kaca samping dihitung dari ukuran asli:
-  // total (kaca ke kaca) − bukaan (oranye ke oranye) − 2 kusen oranye
   const samping = (W - (UKURAN.pintu.lebarBukaan ?? W - 0.74)) / 2 - lebarOrange;
 
   const kiri = samping + lebarOrange;
@@ -78,8 +75,6 @@ export function buatPintu() {
     return mesh;
   }
 
-  // Bingkai luar aluminium.
-
   for (const x of [0.018, W - 0.018]) {
     pintu.add(
       box(
@@ -98,8 +93,6 @@ export function buatPintu() {
     )
   );
 
-  // Kaca samping kiri dan kanan.
-
   for (const x of [
     samping / 2,
     W - samping / 2,
@@ -113,8 +106,6 @@ export function buatPintu() {
     );
   }
 
-  // Kaca di atas pintu.
-
   kacaPlane(
     pintu,
     W - samping * 2,
@@ -124,8 +115,6 @@ export function buatPintu() {
     0,
     kaca
   );
-
-  // Frame oranye berbentuk U, bukan kotak solid.
 
   for (const x of [
     samping + lebarOrange / 2,
@@ -156,8 +145,6 @@ export function buatPintu() {
     )
   );
 
-  // Pembatas horizontal aluminium.
-
   pintu.add(
     box(
       W,
@@ -185,8 +172,6 @@ export function buatPintu() {
       kaca
     );
 
-    // Bagian tengah kaca buram.
-
     const bidangFrost = kacaPlane(
       daun,
       lebarDaun - 0.015,
@@ -198,8 +183,6 @@ export function buatPintu() {
     );
 
     bidangFrost.renderOrder = 2;
-
-    // Garis frosting horizontal.
 
     for (const y of [
       tinggiDaun * 0.48 + 0.51,
@@ -216,8 +199,6 @@ export function buatPintu() {
         frost
       );
     }
-
-    // Handle dekat sambungan kedua daun.
 
     const hx = arah * (lebarDaun - 0.09);
 
@@ -245,8 +226,6 @@ export function buatPintu() {
       }
     }
 
-    // Engsel kaca.
-
     for (const y of [0.035, tinggiDaun - 0.035]) {
       daun.add(
         box(
@@ -272,8 +251,6 @@ export function buatPintu() {
   pivotKanan.add(buatDaun(-1));
 
   pintu.add(pivotKiri, pivotKanan);
-
-  // EXIT SIGN DENGAN TEKS
 
   const canvas = document.createElement('canvas');
 
@@ -310,12 +287,10 @@ export function buatPintu() {
   exit.position.set(
     W / 2,
     H - transom - lebarOrange / 2,
-    0.025 + tebalOrange / 2 + 0.003   // tepat di muka kusen atas
+    0.025 + tebalOrange / 2 + 0.003
   );
 
   pintu.add(exit);
-
-  // ANIMASI BUKA / TUTUP
 
   let terbuka = false;
   let animasi = null;

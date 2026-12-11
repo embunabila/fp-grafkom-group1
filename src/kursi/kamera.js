@@ -1,15 +1,3 @@
-// ============================================================
-// 🎥 KAMERA.JS — PEMILIK: DELLA
-// ------------------------------------------------------------
-// Mode ORBIT : drag mouse dan scroll.
-// Mode JALAN : PointerLockControls dan WASD.
-//
-// F   : ganti mode kamera
-// Esc : kembali ke orbit
-//
-// Kamera dibatasi oleh dinding, plafon, dan lantai berundak.
-// ============================================================
-
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
@@ -26,14 +14,9 @@ const TINGGI_MATA = 1.65;
 const KECEPATAN_JALAN = 1.8;
 const KECEPATAN_CEPAT = 3.0;
 
-// collision detection
 const RADIUS_PENGGUNA = 0.20;
 const LANGKAH_MAKSIMUM = 0.04;
 const KEHALUSAN_UNDAKAN = 12;
-
-// ============================================================
-// 1. PERHITUNGAN TINGGI LANTAI
-// ============================================================
 
 function tinggiLantai(x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) {
@@ -50,10 +33,6 @@ function tinggiLantai(x, z) {
 
   return hasil;
 }
-
-// ============================================================
-// 2. BATAS POSISI KAMERA ORBIT
-// ============================================================
 
 function batasiPosisiKamera(camera) {
   const {
@@ -86,7 +65,6 @@ function batasiPosisiKamera(camera) {
   return !posisi.equals(posisiAwal);
 }
 
-// mengambil bounding box setiap furnitur
 function ambilBoundingBox(kelas) {
   const daftar = [];
 
@@ -108,7 +86,6 @@ function ambilBoundingBox(kelas) {
   return daftar;
 }
 
-// memeriksa apakah posisi pengguna bertabrakan
 function terjadiCollision(
   x,
   z,
@@ -142,10 +119,6 @@ function terjadiCollision(
   return false;
 }
 
-// ============================================================
-// 3. PEMBUATAN KAMERA
-// ============================================================
-
 export function buatKamera(renderer, kelas = null) {
   const {
     lebar,
@@ -169,10 +142,6 @@ export function buatKamera(renderer, kelas = null) {
     2.9,
     panjang - 1.6
   );
-
-  // ==========================================================
-  // 4. ORBIT CONTROLS
-  // ==========================================================
 
   const controls = new OrbitControls(
     camera,
@@ -206,10 +175,6 @@ export function buatKamera(renderer, kelas = null) {
 
   const updateOrbit = controls.update.bind(controls);
 
-  // ==========================================================
-  // 5. FIRST-PERSON CONTROLS
-  // ==========================================================
-
   const firstPerson = new PointerLockControls(
     camera,
     kanvas
@@ -217,14 +182,12 @@ export function buatKamera(renderer, kelas = null) {
 
   firstPerson.pointerSpeed = 0.85;
 
-  // membatasi pandangan agar tidak terbalik
   firstPerson.minPolarAngle = 0.15;
   firstPerson.maxPolarAngle = Math.PI - 0.15;
 
   let mode = 'orbit';
   let menungguLock = false;
 
-  // menyimpan posisi orbit sebelum masuk mode jalan
   const posisiOrbit = new THREE.Vector3();
   const targetOrbit = new THREE.Vector3();
 
@@ -246,10 +209,6 @@ export function buatKamera(renderer, kelas = null) {
 
   let waktuSebelumnya = performance.now();
 
-  // ==========================================================
-  // 6. POSISI AWAL MODE JALAN
-  // ==========================================================
-
   function posisiAwalJalan() {
     const x =
     kelas?.userData.spawnJalan?.x ??
@@ -266,13 +225,8 @@ export function buatKamera(renderer, kelas = null) {
 
     camera.position.set(x, y, z);
 
-    // menghadap ke papan tulis
     camera.lookAt(x, y, z - 1);
   }
-
-  // ==========================================================
-  // 7. PERGANTIAN MODE KAMERA
-  // ==========================================================
 
   function gagalPointerLock() {
     if (!menungguLock) {
@@ -322,7 +276,6 @@ export function buatKamera(renderer, kelas = null) {
     }
   }
 
-  // pointer lock berhasil diaktifkan
   firstPerson.addEventListener('lock', () => {
     posisiOrbit.copy(camera.position);
     targetOrbit.copy(controls.target);
@@ -339,7 +292,6 @@ export function buatKamera(renderer, kelas = null) {
     waktuSebelumnya = performance.now();
   });
 
-  // pointer lock dihentikan
   firstPerson.addEventListener('unlock', () => {
     mode = 'orbit';
     menungguLock = false;
@@ -363,10 +315,6 @@ export function buatKamera(renderer, kelas = null) {
     gagalPointerLock
   );
 
-  // ==========================================================
-  // 8. INPUT KEYBOARD
-  // ==========================================================
-
   document.addEventListener('keydown', event => {
     if (
       event.target instanceof HTMLElement &&
@@ -377,7 +325,6 @@ export function buatKamera(renderer, kelas = null) {
       return;
     }
 
-    // F untuk mengganti mode
     if (
       event.code === 'KeyF' &&
       !event.repeat &&
@@ -410,7 +357,6 @@ export function buatKamera(renderer, kelas = null) {
     tombol.delete(event.code);
   });
 
-  // mencegah tombol dianggap terus ditekan
   window.addEventListener('blur', () => {
     tombol.clear();
   });
@@ -421,8 +367,6 @@ export function buatKamera(renderer, kelas = null) {
     }
   });
 
-  // sementara, interaksi klik objek dinonaktifkan
-  // saat pointer terkunci dalam mode jalan
   kanvas.addEventListener('click', event => {
     if (
       document.pointerLockElement === kanvas ||
@@ -432,10 +376,6 @@ export function buatKamera(renderer, kelas = null) {
       event.stopImmediatePropagation();
     }
   }, true);
-
-  // ==========================================================
-  // 9. PERGERAKAN FIRST-PERSON
-  // ==========================================================
 
   function updateJalan(delta) {
     if (!firstPerson.isLocked) {
@@ -448,7 +388,6 @@ export function buatKamera(renderer, kelas = null) {
     const yAwal = posisi.y;
     const zAwal = posisi.z;
 
-    // arah pandangan kamera
     camera.getWorldDirection(arahDepan);
 
     arahDepan.y = 0;
@@ -477,13 +416,8 @@ export function buatKamera(renderer, kelas = null) {
       arahGerak.sub(arahKanan);
     }
 
-    // ==========================================================
-    // PERGERAKAN DAN COLLISION
-    // ==========================================================
-
     if (arahGerak.lengthSq() > 0 && delta > 0) {
 
-      // kecepatan diagonal tetap konsisten
       arahGerak.normalize();
 
       const jalanCepat =
@@ -498,10 +432,8 @@ export function buatKamera(renderer, kelas = null) {
         kecepatan * delta
       );
 
-      // bounding box diperbarui ketika pengguna bergerak
       const daftarCollider = ambilBoundingBox(kelas);
 
-      // membagi gerakan menjadi langkah-langkah kecil
       const jumlahLangkah = Math.max(
         1,
         Math.ceil(
@@ -513,10 +445,6 @@ export function buatKamera(renderer, kelas = null) {
       const dz = arahGerak.z / jumlahLangkah;
 
       for (let i = 0; i < jumlahLangkah; i++) {
-
-        // ------------------------------------------------------
-        // collision sumbu X
-        // ------------------------------------------------------
 
         const xBaru = THREE.MathUtils.clamp(
           posisi.x + dx,
@@ -533,10 +461,6 @@ export function buatKamera(renderer, kelas = null) {
         ) {
           posisi.x = xBaru;
         }
-
-        // ------------------------------------------------------
-        // collision sumbu Z
-        // ------------------------------------------------------
 
         const zBaru = THREE.MathUtils.clamp(
           posisi.z + dz,
@@ -556,16 +480,11 @@ export function buatKamera(renderer, kelas = null) {
       }
     }
 
-    // ==========================================================
-    // TRANSISI KETINGGIAN UNDAKAN
-    // ==========================================================
-
     const targetY = Math.min(
       tinggiLantai(posisi.x, posisi.z) + TINGGI_MATA,
       tinggiPlafonDi(posisi.x, posisi.z) - JARAK_AMAN
     );
 
-    // interpolasi eksponensial
     const alpha =
       1 - Math.exp(-KEHALUSAN_UNDAKAN * delta);
 
@@ -575,7 +494,6 @@ export function buatKamera(renderer, kelas = null) {
       alpha
     );
 
-    // hentikan interpolasi saat sudah sangat dekat
     if (Math.abs(posisi.y - targetY) < 0.001) {
       posisi.y = targetY;
     }
@@ -586,10 +504,6 @@ export function buatKamera(renderer, kelas = null) {
       posisi.z !== zAwal
     );
   }
-
-  // ==========================================================
-  // 10. UPDATE KAMERA SETIAP FRAME
-  // ==========================================================
 
   controls.update = function(deltaTime) {
     const sekarang = performance.now();
@@ -619,10 +533,6 @@ export function buatKamera(renderer, kelas = null) {
   };
 
   controls.update();
-
-  // ==========================================================
-  // 11. RESPONSIVE CAMERA
-  // ==========================================================
 
   window.addEventListener('resize', () => {
     camera.aspect =
