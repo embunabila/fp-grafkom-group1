@@ -89,14 +89,6 @@ export const UKURAN = {
     tebalPanel: 0.03,
     tebalRangka: 0.04,
   },
-  // Brown desk (not used in the room yet)
-  mejaCokelat: {
-    panjang: 1.8,
-    kedalaman: 0.6,
-    tinggi: 0.75,
-    tebalDaun: 0.04,
-    tebalRangka: 0.04,
-  },
   // Lecturer desk
   mejaDosen: {
     panjang: 1.7,

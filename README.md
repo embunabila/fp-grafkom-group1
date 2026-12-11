@@ -99,7 +99,7 @@ All members: photographing and measuring the classroom, testing the combined pro
 | File | Source |
 |---|---|
 | `textures/ruangan/lantai-foto.jpg`, `panel-kayu-foto.jpg`, `meja-foto.jpg`, `pohon-foto.jpg` | Our own photos of room IF-105 |
-| `textures/meja/kayu.jpg`, `kayu-gelap.jpg`, `putih.jpg` | [fill in: made by us / source + link] |
+| `textures/meja/putih.jpg` | [fill in: made by us / source + link] |
 | `textures/kursi/*` | [fill in: our own photo / made by us / source + link] |
 | `slides/slide1.jpg` – `slide5.jpg` | Slides 1–5 of the Computer Graphics Final Project announcement from the lecturer (CG_FP_Announcement) |
 
