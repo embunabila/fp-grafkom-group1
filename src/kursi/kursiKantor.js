@@ -1,3 +1,5 @@
+// Black office chair on wheels (not placed in the room at the moment).
+
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buatMaterial, WARNA } from '../shared/materials.js';
@@ -13,6 +15,7 @@ function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
   return mesh;
 }
 
+// Tube along a smooth curve
 function pipaLengkung(
   titik,
   radius,
@@ -184,6 +187,7 @@ export function buatKursiKantor() {
     12
   );
 
+  // Star base with caster wheels
   for (let i = 0; i < jumlahKaki; i++) {
     const kaki = new THREE.Group();
 
@@ -244,6 +248,7 @@ export function buatKursiKantor() {
     kursi.add(kaki);
   }
 
+  // Backrest
   const sandaran = new THREE.Group();
 
   sandaran.position.set(

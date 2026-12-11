@@ -1,3 +1,6 @@
+// Places every object in the classroom: desks and chairs on each tier,
+// front wall items, doors, back windows, ACs, clock, speakers and ceiling lamps.
+
 import * as THREE from 'three';
 
 import { UKURAN } from '../shared/ukuran.js';
@@ -37,6 +40,7 @@ import {
   zBatasPlafon,
 } from '../shared/layoutAuditorium.js';
 
+// Build the whole furniture group
 export function susunKelas() {
   const kelas = new THREE.Group();
 
@@ -48,6 +52,7 @@ export function susunKelas() {
 
   const tengahKelas = lebar / 2;
 
+// One chair and one desk per group are built once, then cloned
 const contohKursi = buatKursiBesi();
 
 const {
@@ -65,6 +70,7 @@ const contohMeja = kelompok.map(k =>
   )
 );
 
+// Desk sits 10 cm behind the tier edge; chair is placed right behind the desk
 const posisiMejaLokal = 0.10 + UKURAN.mejaPutih.kedalaman / 2;
 
 const jarakKursiDariMeja =
@@ -72,6 +78,7 @@ const jarakKursiDariMeja =
   UKURAN.kursi.kedalaman / 2 +
   0.03;
 
+// Rows: -1 = front row on the bottom floor, 0..3 = the four tiers
 for (
   let baris = -1;
   baris < UKURAN.undakan.jumlah;
@@ -146,11 +153,13 @@ for (
   });
 }
 
+// Start position for walk mode
 kelas.userData.spawnJalan = {
   x: spawnX,
   z: panjang - 1.2,
 };
 
+  // Front wall: whiteboard, two TVs, lecturer desk with monitor and chair
   const papan = buatPapanTulis();
 
   papan.position.set(
@@ -207,6 +216,7 @@ kelas.userData.spawnJalan = {
 
   kelas.add(kursiDosen);
 
+  // Doors: placed so the wall between them is 8.20 m (measured)
   const jarakPintu =
     (lebar - (UKURAN.pintu.jarakAntarPintu ?? lebar - 1 - 2 * UKURAN.pintu.lebar)) / 2 -
     UKURAN.pintu.lebar;
@@ -231,6 +241,7 @@ kelas.userData.spawnJalan = {
 
   kelas.add(pintuKanan);
 
+// Back wall: windows, ACs above them, white pillars and the digital clock
 const posisiJendela = posisiJendelaBelakang();
 
 for (const x of posisiJendela) {
@@ -273,6 +284,7 @@ for (const x of posisiJendela) {
     kelas.add(tiang);
   }
 
+  // Digital clock: canvas texture redrawn every second
   const jam = new THREE.Group();
 
   const hitam = buatMaterial({
@@ -348,6 +360,7 @@ for (const x of posisiJendela) {
     roughness: 0.95,
   });
 
+  // Wall speakers near the side walls
   for (const x of [0.24, lebar - 0.24]) {
     for (const z of [0.38, panjang - 0.38]) {
       const speaker = new THREE.Group();
@@ -381,6 +394,7 @@ for (const x of posisiJendela) {
     }
   }
 
+  // Round ceiling lamps in rows, centered on each ceiling level and following its curve
   kelas.userData.lampu = [];
 
   const P = UKURAN.plafon;

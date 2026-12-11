@@ -1,3 +1,6 @@
+// On-screen panel with Lights and Day/Night buttons, and a '?' help card on hover.
+
+// Panel styles
 const CSS = `
 .ui-panel {
   position: fixed; top: 12px; left: 12px; z-index: 10;
@@ -46,6 +49,7 @@ const CSS = `
 }
 `;
 
+// Help text
 const PETUNJUK = `
   <h4>Orbit</h4>
   <table>
@@ -68,6 +72,7 @@ const PETUNJUK = `
   </table>
 `;
 
+// Build the panel; onLampu/onMalam are callbacks from main.js
 export function buatUI({ onLampu, onMalam } = {}) {
   const gaya = document.createElement('style');
   gaya.textContent = CSS;

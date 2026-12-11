@@ -1,5 +1,9 @@
+// Mouse interaction: hover highlight and click on objects (raycasting).
+// A drag (camera rotate) is not counted as a click.
+
 import * as THREE from 'three';
 
+// Pixels the mouse may move and still count as a click
 const AMBANG_DRAG = 5;
 
 export function setupKlik(camera, scene, kanvas) {

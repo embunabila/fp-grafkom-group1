@@ -1,8 +1,12 @@
+// TV on a rolling stand. Click to show the presentation slides one by one;
+// after the last slide the TV turns off.
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial, WARNA } from '../shared/materials.js';
 import { box } from '../shared/helpers.js';
 
+// Slide images in public/slides/
 const JUMLAH_SLIDE = 5;
 export const SLIDE_TV = Array.from(
   { length: JUMLAH_SLIDE },
@@ -12,6 +16,7 @@ export const SLIDE_TV = Array.from(
 const loaderSlide = new THREE.TextureLoader();
 const cacheSlide = new Map();
 
+// Load a slide texture
 function teksturSlide(path) {
   if (!cacheSlide.has(path)) {
     const tex = loaderSlide.load(
@@ -26,6 +31,7 @@ function teksturSlide(path) {
   return cacheSlide.get(path);
 }
 
+// The slide is used as an emissive map so the screen stays bright in the dark
 export function buatTV() {
   const tv = new THREE.Group();
   const { lebar, tinggi, tebal, tinggiTengahLayar: yLayar } = UKURAN.tv;

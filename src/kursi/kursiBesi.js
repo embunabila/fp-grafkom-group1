@@ -1,3 +1,6 @@
+// Student chair (banquet style): chrome frame, padded seat and a backrest
+// that narrows toward the top with a handle notch. Chairs can be clicked to slide.
+
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { UKURAN } from '../shared/ukuran.js';
@@ -15,6 +18,7 @@ import {
 
 let teksturKursi = null;
 
+// Load textures once and share them between all chairs
 function ambilTeksturKursi() {
   if (teksturKursi) {
     return teksturKursi;
@@ -58,6 +62,7 @@ function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
   return mesh;
 }
 
+// Straight pipe between two points
 function pipaAntarTitik(awal, akhir, radius, material) {
   const a = new THREE.Vector3(...awal);
   const b = new THREE.Vector3(...akhir);
@@ -71,6 +76,7 @@ function pipaAntarTitik(awal, akhir, radius, material) {
   return mesh;
 }
 
+// 3D path through points with rounded corners (for bent tubes)
 function jalurHalus(titik, radiusSudut) {
   const p = titik.map((t) => new THREE.Vector3(...t));
   const jalur = new THREE.CurvePath();
@@ -97,6 +103,7 @@ function jalurHalus(titik, radiusSudut) {
   return jalur;
 }
 
+// Rounded trapezoid outline (bottom width wb, top width wa), optional U notch at the top
 function trapesiumBulat(wb, wa, h, rBawah, rAtas, cekungan = false) {
   const xb = wb / 2;
   const xa = wa / 2;
@@ -166,6 +173,7 @@ export function buatKursiBesi() {
   const dalamDudukan = kedalaman - 0.03;
   const bevel = 0.014;
 
+  // Seat cushion
   const geoDudukan = new THREE.ExtrudeGeometry(
     trapesiumBulat(lebarBelakang - 2 * bevel, lebarDepan - 2 * bevel,
       dalamDudukan - 2 * bevel, 0.05, 0.06),
@@ -196,6 +204,7 @@ export function buatKursiBesi() {
   const zAtas = zTiang + panjangSandaran * Math.sin(sudut);
   const yLantai = 0.02;
 
+  // Back frame: rear legs and backrest frame as one bent tube
   const titikBelakang = [
     [-xKaki, yLantai, zKakiBelakang],
     [-xTiang, yRangka, zTiang],
@@ -221,6 +230,7 @@ export function buatKursiBesi() {
   const zDepan = -kedalaman / 2 + 0.02;
   const zKakiDepan = -kedalaman / 2 - 0.03;
 
+  // Front legs bend back into the side rails under the seat
   for (const sisi of [-1, 1]) {
     kursi.add(
       buatMesh(
@@ -272,6 +282,7 @@ export function buatKursiBesi() {
     }
   }
 
+  // Backrest cushion, tilted with the frame
   const sandaran = new THREE.Group();
   sandaran.name = 'Sandaran Kursi';
   sandaran.position.set(0, yRangka, zTiang);
@@ -303,6 +314,7 @@ export function buatKursiBesi() {
   return kursi;
 }
 
+// Click a chair to slide it back (or sideways) without hitting other furniture or leaving its tier
 export function aktifkanGeserKursi(kursi) {
   const posisiAwal = kursi.position.clone();
 
@@ -314,6 +326,7 @@ export function aktifkanGeserKursi(kursi) {
   let animasi = null;
   let offset = null;
 
+  // Find a free position to slide to
   function cariOffset() {
     const {
       lebar,
@@ -468,6 +481,7 @@ export function aktifkanGeserKursi(kursi) {
     return null;
   }
 
+  // Smoothly move the chair to its new position
   function animasikan(tujuan) {
     if (animasi !== null) {
       cancelAnimationFrame(animasi);

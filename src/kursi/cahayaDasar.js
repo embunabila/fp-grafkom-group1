@@ -1,5 +1,8 @@
+// Base lighting: ambient + hemisphere light, with day and night presets.
+
 import * as THREE from 'three';
 
+// Light colors and intensities for day and night
 const MODE_CAHAYA = {
   siang: {
     warnaLangit: 0xf5f8ff,

@@ -1,3 +1,6 @@
+// Entry point: sets up the renderer and scene, builds the room,
+// furniture, lights, camera and UI, then starts the render loop.
+
 import * as THREE from 'three';
 
 import { buatRuangan } from './ruangan/ruangan.js';
@@ -8,6 +11,7 @@ import { buatKamera } from './kursi/kamera.js';
 import { setupKlik } from './interaksi/klik.js';
 import { buatUI } from './elektronik/ui.js';
 
+// Renderer with shadows and sRGB output
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
 });
@@ -57,6 +61,7 @@ setupKlik(
   renderer.domElement
 );
 
+// UI buttons: lights on/off and day/night mode
 buatUI({
   onLampu: (nyala) => {
     kelas.userData.lampu.forEach(lampu => {
@@ -94,6 +99,7 @@ window.addEventListener('resize', () => {
   );
 });
 
+// Render loop: update camera controls and draw a frame
 function animate() {
   requestAnimationFrame(animate);
 

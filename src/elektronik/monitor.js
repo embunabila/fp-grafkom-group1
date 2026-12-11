@@ -1,3 +1,5 @@
+// Lecturer desk items: monitor, keyboard, mouse, microphones and cables.
+
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buatMaterial } from '../shared/materials.js';
@@ -52,6 +54,7 @@ export function buatMonitor() {
     0, 0.105, 0.035
   );
 
+  // Monitor
   const body = new THREE.Mesh(
     new RoundedBoxGeometry(
       0.55, 0.33, 0.038,
@@ -71,6 +74,7 @@ export function buatMonitor() {
     0, 0.30, -0.020
   );
 
+  // Keyboard
   for (let i = 0; i < 18; i++) {
     tambah(
       0.014, 0.006, 0.002,
@@ -99,6 +103,7 @@ export function buatMonitor() {
     }
   }
 
+  // Mouse
   const mouse = new THREE.Mesh(
     new RoundedBoxGeometry(
       0.062, 0.027, 0.095,
@@ -125,6 +130,7 @@ export function buatMonitor() {
     -0.48, 0.018, 0.07
   );
 
+  // Microphone
   const mic = new THREE.Mesh(
     new THREE.CylinderGeometry(
       0.012, 0.016, 0.23, 20
@@ -170,6 +176,7 @@ export function buatMonitor() {
     }
   }
 
+  // Cable along a smooth curve
   function kabel(titik) {
     const path = new THREE.CatmullRomCurve3(
       titik.map(p => new THREE.Vector3(...p))

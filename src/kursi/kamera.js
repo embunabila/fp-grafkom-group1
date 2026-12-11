@@ -1,3 +1,6 @@
+// Camera and controls: orbit mode (mouse) and walk mode (F + WASD) with
+// collision against furniture and walls, and smooth walking up the tiers.
+
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
@@ -9,6 +12,7 @@ import {
   tinggiPlafonDi,
 } from '../shared/layoutAuditorium.js';
 
+// Walk settings (meters, meters per second)
 const JARAK_AMAN = 0.25;
 const TINGGI_MATA = 1.65;
 const KECEPATAN_JALAN = 1.8;
@@ -18,6 +22,7 @@ const RADIUS_PENGGUNA = 0.20;
 const LANGKAH_MAKSIMUM = 0.04;
 const KEHALUSAN_UNDAKAN = 12;
 
+// Floor height under the user (falls back to 0 for bad input)
 function tinggiLantai(x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) {
     console.error('Koordinat lantai tidak valid:', x, z);
@@ -34,6 +39,7 @@ function tinggiLantai(x, z) {
   return hasil;
 }
 
+// Keep the camera inside the room and below the ceiling
 function batasiPosisiKamera(camera) {
   const {
     lebar,
@@ -65,6 +71,7 @@ function batasiPosisiKamera(camera) {
   return !posisi.equals(posisiAwal);
 }
 
+// Collect collision boxes from the furniture group
 function ambilBoundingBox(kelas) {
   const daftar = [];
 
@@ -86,6 +93,7 @@ function ambilBoundingBox(kelas) {
   return daftar;
 }
 
+// Is the user (a circle at x, z) blocked by any collider?
 function terjadiCollision(
   x,
   z,
@@ -143,6 +151,7 @@ export function buatKamera(renderer, kelas = null) {
     panjang - 1.6
   );
 
+  // Orbit mode
   const controls = new OrbitControls(
     camera,
     kanvas
@@ -175,6 +184,7 @@ export function buatKamera(renderer, kelas = null) {
 
   const updateOrbit = controls.update.bind(controls);
 
+  // Walk mode (pointer lock)
   const firstPerson = new PointerLockControls(
     camera,
     kanvas
@@ -239,6 +249,7 @@ export function buatKamera(renderer, kelas = null) {
     console.warn('Pointer lock gagal diaktifkan.');
   }
 
+  // Switch between orbit and walk mode
   function setMode(modeBaru) {
     if (modeBaru === 'jalan') {
       if (mode === 'jalan' || menungguLock) {
@@ -315,6 +326,7 @@ export function buatKamera(renderer, kelas = null) {
     gagalPointerLock
   );
 
+  // Keyboard: F toggles walk mode, WASD/arrows move, Shift runs
   document.addEventListener('keydown', event => {
     if (
       event.target instanceof HTMLElement &&
@@ -377,6 +389,7 @@ export function buatKamera(renderer, kelas = null) {
     }
   }, true);
 
+  // Walk step: move, check collisions, then ease the eye height to the floor height
   function updateJalan(delta) {
     if (!firstPerson.isLocked) {
       return false;
@@ -505,6 +518,7 @@ export function buatKamera(renderer, kelas = null) {
     );
   }
 
+  // Called every frame from main.js
   controls.update = function(deltaTime) {
     const sekarang = performance.now();
 

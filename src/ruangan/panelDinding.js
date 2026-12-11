@@ -1,3 +1,6 @@
+// Side wall panels: repeating bays of wood panel, gray stripe panel and
+// cream wall, with a warm LED strip and a soft glow next to each wood panel.
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { tinggiTingkat, tingkatDiZ, tinggiPlafonDi } from '../shared/layoutAuditorium.js';
@@ -37,6 +40,7 @@ export function buatPanelDinding() {
     roughness: 0.85,
   });
 
+  // LED strip material and a gradient texture for the glow
   const led = new THREE.MeshStandardMaterial({
     color: 0xffefd6,
     emissive: 0xffbd73,
@@ -73,6 +77,7 @@ export function buatPanelDinding() {
 
   const daftarGlow = [];
 
+  // Add a box to a group
   function tambah(parent, w, h, d, mat, x, y, z) {
     const mesh = box(w, h, d, mat, x, y, z);
 
@@ -87,6 +92,7 @@ export function buatPanelDinding() {
   const jumlahBay = 6;
   const panjangBay = (P - 0.24) / jumlahBay;
 
+  // Left and right walls; each bay follows the floor height of its tier
   for (const sisi of [-1, 1]) {
     for (let i = 0; i < jumlahBay; i++) {
       const z = 0.12 + (i + 0.5) * panjangBay;
@@ -209,6 +215,7 @@ export function buatPanelDinding() {
     }
   }
 
+  // Turn the LED strips on/off (used by the Lights button)
   panel.userData.setNyala = (nyala) => {
     led.emissiveIntensity = nyala ? 2.5 : 0;
 

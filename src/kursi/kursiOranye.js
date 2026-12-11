@@ -1,3 +1,5 @@
+// Lecturer chair: orange mesh backrest, black seat, armrests and a chrome cantilever frame.
+
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { UKURAN } from '../shared/ukuran.js';
@@ -17,6 +19,7 @@ function buatMesh(geometry, material, x = 0, y = 0, z = 0) {
   return mesh;
 }
 
+// Path with rounded corners for the bent frame
 function jalurLengkung(titik, radius, tertutup = false) {
   const points = titik.map(p => new THREE.Vector3(...p));
   const path = new THREE.CurvePath();
@@ -79,6 +82,7 @@ function jalurLengkung(titik, radius, tertutup = false) {
   return path;
 }
 
+// Tube mesh along a rounded path
 function buatPipaLengkung(
   titik,
   radius,
@@ -103,6 +107,7 @@ function buatPipaLengkung(
   return buatMesh(geometry, material);
 }
 
+// Small canvas texture for the mesh fabric
 function buatTeksturKain() {
   const canvas = document.createElement('canvas');
   canvas.width = 64;
@@ -291,6 +296,7 @@ export function buatKursiOranye() {
     }
   }
 
+  // Curved backrest
   const sandaran = new THREE.Group();
 
   sandaran.position.set(

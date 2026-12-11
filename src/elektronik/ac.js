@@ -1,3 +1,5 @@
+// Wall-mounted AC unit.
+
 import * as THREE from 'three';
 import { buatMaterial, WARNA } from '../shared/materials.js';
 import { box } from '../shared/helpers.js';

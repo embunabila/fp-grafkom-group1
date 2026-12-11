@@ -1,8 +1,11 @@
+// Sunlight coming through the back windows (directional light with shadows).
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 
 const INTENSITAS_SIANG = 1.45;
 
+// setMalam() lowers the sunlight at night
 export function buatCahayaJendela() {
   const grup = new THREE.Group();
   const { lebar, panjang, tinggiPlafon } = UKURAN.ruangan;

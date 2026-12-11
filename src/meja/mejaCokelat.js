@@ -1,3 +1,5 @@
+// Simple brown desk (not placed in the room at the moment).
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { box } from '../shared/helpers.js';

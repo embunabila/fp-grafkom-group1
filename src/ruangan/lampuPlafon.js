@@ -1,3 +1,6 @@
+// Round ceiling downlight. Optionally includes a SpotLight; some lamps
+// only glow (no light source) to keep the scene fast.
+
 import * as THREE from 'three';
 import { buatMaterial } from '../shared/materials.js';
 
@@ -38,6 +41,7 @@ export function buatLampuPlafon(denganCahaya = true) {
 
   lampu.add(disk);
 
+  // Light pointing down
   const cahaya = new THREE.SpotLight(
     0xfffaf2,
     8,
@@ -54,6 +58,7 @@ export function buatLampuPlafon(denganCahaya = true) {
 
   if (denganCahaya) lampu.add(cahaya, cahaya.target);
 
+  // Lights button: switch light and glow
   lampu.userData.setNyala = (nyala) => {
     cahaya.visible = nyala && denganCahaya;
     diffuser.emissiveIntensity = nyala ? 1.5 : 0;

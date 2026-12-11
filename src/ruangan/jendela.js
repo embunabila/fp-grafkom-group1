@@ -1,3 +1,5 @@
+// Back window: aluminium frame, glass panes and an outside tree view behind the glass.
+
 import * as THREE from 'three';
 
 import { UKURAN } from '../shared/ukuran.js';
@@ -43,6 +45,7 @@ export function buatJendela(
 
   texture.anisotropy = 8;
 
+  // Outside view (darkened at night by main.js)
   const pemandangan = new THREE.Mesh(
     new THREE.PlaneGeometry(
       w - tebal,
@@ -65,6 +68,7 @@ export function buatJendela(
 
   jendela.add(pemandangan);
 
+  // Frame bars
   for (const x of [
     -w / 2 + tebal / 2,
     w / 2 - tebal / 2,

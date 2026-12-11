@@ -1,3 +1,6 @@
+// Builds the room shell: tiered floor, walls, front wood panels, back wall,
+// side wall panels, stepped ceiling with LED strips, and the corridor outside the doors.
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial, muatTekstur } from '../shared/materials.js';
@@ -12,6 +15,7 @@ import {
   tinggiPlafonDi,
 } from '../shared/layoutAuditorium.js';
 
+// x positions of the back windows: two window groups in each wall section between pillars
 export function posisiJendelaBelakang() {
   const L = UKURAN.ruangan.lebar;
   const w = UKURAN.jendela.lebar;
@@ -28,6 +32,7 @@ export function posisiJendelaBelakang() {
   return posisi;
 }
 
+// The three white pillars on the back wall (separate meshes so they can be collided with)
 export function buatTiangBelakang(material) {
   const { lebar: L, panjang: P, tinggiPlafon: T } = UKURAN.ruangan;
   const {
@@ -70,6 +75,7 @@ export function buatRuangan() {
 
   const awal = UKURAN.areaDepan.kedalaman;
 
+  // Materials
   const lantai = buatMaterial({
     warna: 0xffffff,
     roughness: 0.55,
@@ -104,6 +110,7 @@ export function buatRuangan() {
 
   const daftarLED = [];
 
+  // Helpers: floor box and wall box
   function lantaiBox(w, h, d, x, y, z) {
     const geo = new THREE.BoxGeometry(w, h, d);
 
@@ -165,6 +172,7 @@ export function buatRuangan() {
     return mesh;
   }
 
+  // Bottom floor, then one extruded block per tier plus its aisle step notches
   lantaiBox(
     L,
     0.05,
@@ -200,6 +208,7 @@ for (let i = 0; i < jumlah; i++) {
   }
 }
 
+  // Front wall with two door openings
   const W = UKURAN.pintu.lebar;
   const H = UKURAN.pintu.tinggi;
 
@@ -236,6 +245,7 @@ for (let i = 0; i < jumlah; i++) {
     );
   }
 
+  // Front wall between the doors: cream pillars with LED strips and six wood panels
   const DD = UKURAN.dindingDepan ?? {};
   const panelKayu = DD.panelKayu ?? [1.1, 1.1, 1.1, 1.1, 1.1, 1.1];
   const lebarPilarKiri = DD.lebarPilarKiri ?? 0.8;
@@ -278,6 +288,7 @@ for (let i = 0; i < jumlah; i++) {
     xPanel += w;
   }
 
+  // Back wall with window openings
   const jw = UKURAN.jendela.lebar;
   const jh = UKURAN.jendela.tinggi;
 
@@ -341,6 +352,7 @@ for (let i = 0; i < jumlah; i++) {
     );
   }
 
+  // Wood panels on the back wall, between the pillars
   const lebarPilarTengah = UKURAN.dindingBelakang?.lebarTiang ?? 0.6;
 
   const batasPanelKiri =
@@ -399,6 +411,7 @@ for (let i = 0; i < jumlah; i++) {
     P / 2
   );
 
+  // Side walls with wood/stripe panels and LED strips
   const panel = buatPanelDinding();
 
   ruangan.add(panel);
@@ -409,9 +422,11 @@ for (let i = 0; i < jumlah; i++) {
     plafonBertingkat.userData.pendar?.forEach((m) => { m.visible = nyala; });
   };
 
+  // Stepped ceiling
   const plafonBertingkat = buatPlafonBertingkat(plafon, daftarLED);
   ruangan.add(plafonBertingkat);
 
+  // Corridor outside the doors: tiled floor, walls and outside view
   const keramik = buatMaterial({
     warna: 0xbca58b,
     roughness: 0.75,
@@ -508,6 +523,8 @@ for (let i = 0; i < jumlah; i++) {
   return ruangan;
 }
 
+// Stepped ceiling: one flat level per section with a curved back edge.
+// Between levels there is a small vertical face with an LED line; its glow spreads onto the higher level.
 function buatPlafonBertingkat(material, daftarLED) {
   const grup = new THREE.Group();
   grup.name = 'plafon-bertingkat';
@@ -630,6 +647,7 @@ function buatPlafonBertingkat(material, daftarLED) {
   return grup;
 }
 
+// Floor position of tier row i
 export function posisiBaris(i) {
   return {
     y: tinggiTingkat(i + 1),

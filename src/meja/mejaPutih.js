@@ -1,3 +1,6 @@
+// Student desk row: wood top, raised wood strip with sockets at the front,
+// white front panel and white frame. Built from 1.8 m (3 seats) and 1.2 m (2 seats) modules.
+
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -6,6 +9,7 @@ import { box } from '../shared/helpers.js';
 import { buatMaterial, muatTekstur } from '../shared/materials.js';
 import { buatRangkaMeja } from './komponenMeja.js';
 
+// One wall-type socket on the raised strip
 function buatSoketDinding() {
   const grup = new THREE.Group();
 
@@ -89,6 +93,7 @@ function buatSoketDinding() {
   return grup;
 }
 
+// Split seats into 3-seat and 2-seat modules, e.g. 10 -> [2, 3, 3, 2]
 function pecahModul(jumlahKursi) {
   if (jumlahKursi <= 3) return [jumlahKursi];
   const sisa = jumlahKursi % 3;
@@ -207,6 +212,7 @@ export function buatMejaPutih(
     );
   }
 
+  // One socket per seat
   const contohSoket = buatSoketDinding();
 
   for (let i = 0; i < jumlahKursi; i++) {
@@ -244,6 +250,7 @@ export function buatMejaPutih(
     meja.add(kabel);
   }
 
+  // Can be highlighted on hover
   meja.userData.bisaDisorot = true;
 
   return meja;

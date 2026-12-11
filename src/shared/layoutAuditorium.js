@@ -1,6 +1,10 @@
+// Layout math for the tiered (auditorium) floor: desk groups and aisles,
+// tier heights and edges, aisle step notches, stepped ceiling, and collision boxes.
+
 import * as THREE from 'three';
 import { UKURAN } from './ukuran.js';
 
+// Layout settings: side groups are rotated by 'sudut' degrees
 export const AUDITORIUM = {
   sudut: 18,
   jumlahKursi: [5, 10, 5],
@@ -10,6 +14,7 @@ export const AUDITORIUM = {
   geserSisiKeDalam: 0.30,
 };
 
+// Compute the three desk groups (left, center, right) and aisle positions
 export function layoutAuditorium() {
   const L = UKURAN.ruangan.lebar;
 
@@ -72,6 +77,7 @@ export function layoutAuditorium() {
   };
 }
 
+// Extra depth of a tier edge at x (tier edges bend back on the angled sides)
 export function offsetUndakan(x) {
   const {
     batasKiri,
@@ -93,10 +99,12 @@ export function offsetUndakan(x) {
   return 0;
 }
 
+// z of the front edge of a tier row at position x
 export function zUndakan(x, baris) {
   return zTepiUndakan(baris) + offsetUndakan(x);
 }
 
+// Convert a local position inside a desk group to world position + rotation
 export function posisiFurniturAuditorium(
   kelompok,
   baris,
@@ -125,6 +133,7 @@ export function posisiFurniturAuditorium(
   };
 }
 
+// Back edge of ceiling level i at x. The edge is curved (closer to the front in the middle).
 export function zBatasPlafon(i, x) {
   const { tingkat, lengkung = 0 } = UKURAN.plafon;
   const L = UKURAN.ruangan.lebar;
@@ -133,6 +142,7 @@ export function zBatasPlafon(i, x) {
   return t.sampaiZ - lengkung * Math.cos(Math.PI * (x - L / 2) / L);
 }
 
+// Ceiling height at (x, z), measured from the front floor
 export function tinggiPlafonDi(x, z) {
   const { tingkat } = UKURAN.plafon ?? {};
   if (!tingkat) return UKURAN.ruangan.tinggiPlafon;
@@ -142,11 +152,13 @@ export function tinggiPlafonDi(x, z) {
   return tingkat[tingkat.length - 1].tinggi;
 }
 
+// Depth of tier i (one number for all tiers, or a list per tier)
 export function kedalamanUndakan(i) {
   const d = UKURAN.undakan.kedalaman;
   return Array.isArray(d) ? d[Math.min(i, d.length - 1)] : d;
 }
 
+// z of the front edge of tier i (i = -1 is the front row on the bottom floor)
 export function zTepiUndakan(i) {
   if (i < 0) {
     return UKURAN.areaDepan.tepiBarisDepan ??
@@ -157,6 +169,7 @@ export function zTepiUndakan(i) {
   return z;
 }
 
+// Which tier is at z (0 = bottom floor)
 export function tingkatDiZ(z) {
   let tingkat = 0;
   for (let i = 0; i < UKURAN.undakan.jumlah; i++) {
@@ -165,6 +178,7 @@ export function tingkatDiZ(z) {
   return tingkat;
 }
 
+// Floor height after n tiers (sum of tier heights)
 export function tinggiTingkat(n) {
   const t = UKURAN.undakan.tinggi;
   let y = 0;
@@ -172,6 +186,7 @@ export function tinggiTingkat(n) {
   return y;
 }
 
+// Aisle step notch for tier i: tiers higher than one step get a recessed step
 export function cekunganUndakan(i) {
   const { tinggi: tStep, kedalaman: dStep, lebarCekungan } = UKURAN.anakTangga;
   const tinggi = UKURAN.undakan.tinggi[i] || 0;
@@ -190,6 +205,7 @@ export function cekunganUndakan(i) {
   };
 }
 
+// Floor height at (x, z), including the aisle step notches
 export function tinggiLantaiAuditorium(x, z) {
   const y = tinggiUndakanSaja(x, z);
 
@@ -217,6 +233,7 @@ function tinggiUndakanSaja(x, z) {
   return tinggiTingkat(tingkatDiZ(zKoreksi));
 }
 
+// Extruded floor shape of one tier: angled edges on the sides and notches in the aisles
 export function buatGeometriUndakan(baris) {
   const {
     lebar: L,
@@ -309,6 +326,7 @@ export function buatGeometriUndakan(baris) {
 
 const cacheBoundingBox = new WeakMap();
 
+// Bounding box of an object in its own local space
 function ambilBoxLokal(objek) {
   if (cacheBoundingBox.has(objek)) {
     return cacheBoundingBox.get(objek);
@@ -349,6 +367,7 @@ function ambilBoxLokal(objek) {
   return hasil;
 }
 
+// Rotated (oriented) collision box for furniture
 export function buatColliderAuditorium(objek) {
   if (!objek.visible) {
     return null;
@@ -417,6 +436,7 @@ export function buatColliderAuditorium(objek) {
   };
 }
 
+// Does a circle (the walking user) touch a rotated collider?
 export function lingkaranMenyentuhCollider(
   x, z, radius, b
 ) {
@@ -447,6 +467,7 @@ export function lingkaranMenyentuhCollider(
   );
 }
 
+// Do two rotated colliders overlap? (separating axis test)
 export function colliderBertabrakan(a, b) {
   if (
     a.maxY <= b.minY ||
@@ -486,6 +507,7 @@ export function colliderBertabrakan(a, b) {
   return true;
 }
 
+// Use world x/z as UVs so the floor texture is not stretched
 function aturUVLantai(geo) {
 
   const posisi = geo.attributes.position;
@@ -516,6 +538,7 @@ function aturUVLantai(geo) {
 
 }
 
+// Geometry for the recessed aisle steps of a tier
 export function buatGeometriCekungan(baris) {
   const c = cekunganUndakan(baris);
   if (!c) return [];

@@ -1,3 +1,6 @@
+// Glass double door with an orange frame, side glass, frosted band and
+// handles. Click to open/close (the two leaves rotate on pivots).
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial } from '../shared/materials.js';
@@ -28,6 +31,7 @@ export function buatPintu() {
     roughness: 0.25,
   });
 
+  // Clear glass and frosted glass
   const kaca = new THREE.MeshPhysicalMaterial({
     color: 0xe3f3f1,
     transparent: true,
@@ -60,6 +64,7 @@ export function buatPintu() {
   const lebarBukaan = kanan - kiri;
   const lebarDaun = lebarBukaan / 2 - 0.007;
 
+  // Glass plane helper
   function kacaPlane(parent, w, h, x, y, z, mat) {
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
@@ -75,6 +80,7 @@ export function buatPintu() {
     return mesh;
   }
 
+  // Aluminium outer frame
   for (const x of [0.018, W - 0.018]) {
     pintu.add(
       box(
@@ -157,6 +163,7 @@ export function buatPintu() {
     )
   );
 
+  // One door leaf (glass + handle), arah = -1 left, 1 right
   function buatDaun(arah) {
     const daun = new THREE.Group();
 
@@ -241,6 +248,7 @@ export function buatPintu() {
     return daun;
   }
 
+  // Pivots at the hinges so the leaves swing open
   const pivotKiri = new THREE.Group();
   const pivotKanan = new THREE.Group();
 
@@ -272,6 +280,7 @@ export function buatPintu() {
   ctx.textBaseline = 'middle';
   ctx.fillText('EXIT', 256, 83);
 
+  // EXIT sign
   const texture = new THREE.CanvasTexture(canvas);
 
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -295,6 +304,7 @@ export function buatPintu() {
   let terbuka = false;
   let animasi = null;
 
+  // Click: animate both leaves open or closed
   pintu.userData.onClick = () => {
     terbuka = !terbuka;
 

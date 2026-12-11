@@ -1,3 +1,5 @@
+// Glass whiteboard (two panels) with a marker tray and markers.
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial, WARNA } from '../shared/materials.js';

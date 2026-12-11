@@ -1,7 +1,10 @@
+// Shared parts for all desks: materials, metal frame and power socket.
+
 import * as THREE from 'three';
 import { buatMaterial, muatTekstur, WARNA } from '../shared/materials.js';
 import { box } from '../shared/helpers.js';
 
+// Wood material using the real desk photo texture
 export function bahanKayu(panjang = 1, kedalaman = 1, gelap = false) {
   const mat = buatMaterial({ warna: 0xffffff, roughness: 0.55 });
   mat.map = muatTekstur(
@@ -13,6 +16,7 @@ export function bahanKayu(panjang = 1, kedalaman = 1, gelap = false) {
   return mat;
 }
 
+// Glossy white material
 export function bahanPutih(roughness = 0.35) {
   const mat = buatMaterial({ warna: 0xffffff, roughness });
   mat.map = muatTekstur('textures/meja/putih.jpg', 1, 1);
@@ -20,10 +24,12 @@ export function bahanPutih(roughness = 0.35) {
   return mat;
 }
 
+// Metal material
 export function bahanBesi(warna = WARNA.besi) {
   return buatMaterial({ warna, metalness: 0.6, roughness: 0.4 });
 }
 
+// Square tube frame (legs + top frame) under a desk top
 export function buatRangkaMeja({ panjang, kedalaman, tinggi, tebalDaun, tebal = 0.04, material }) {
   const rangka = new THREE.Group();
   const tinggiKaki = tinggi - tebalDaun;
@@ -45,6 +51,7 @@ export function buatRangkaMeja({ panjang, kedalaman, tinggi, tebalDaun, tebal = 
   return rangka;
 }
 
+// Power socket module (two outlets)
 export function buatStopkontak() {
   const modul = new THREE.Group();
   const putih = buatMaterial({ warna: WARNA.putih, roughness: 0.5 });

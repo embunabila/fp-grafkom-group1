@@ -1,9 +1,13 @@
+// Lecturer desk: white top that curves down into the floor on the right,
+// a cabinet on the left, a brown front panel and an L-shaped side unit.
+
 import * as THREE from 'three';
 import { UKURAN } from '../shared/ukuran.js';
 import { buatMaterial } from '../shared/materials.js';
 import { bahanPutih, bahanKayu } from './komponenMeja.js';
 import { box } from '../shared/helpers.js';
 
+// Front-view profile of the top + curved side + foot, extruded to the desk depth
 function profilDaunLengkung(W, H, t, r, o, L) {
   const kiri = -W / 2;
   const kanan = W / 2;
@@ -28,6 +32,7 @@ function profilDaunLengkung(W, H, t, r, o, L) {
   return s;
 }
 
+// L-shaped side unit: open shelf with an amplifier, and a 3-drawer cabinet
 function buatMejaTambahan({ lebar, kedalaman, tinggi, panjangRak }, putih, mukaLaci) {
   const g = new THREE.Group();
   const tebal = 0.025;
