@@ -4,7 +4,7 @@ Group 1: Nayla, Nuha, Della, Embun
 
 This program renders classroom IF-105 of the Informatics Department as an explorable 3D scene in the browser. It is built with three.js and Vite. The shape and dimensions of the room are based on our own photos and on-site measurements.
 
-Presentation and demo video: [add video link]
+Presentation and demo video: [Presentation Video Link](https://drive.google.com/drive/folders/1IMg_bFz50o3BkzC53GG4ZypathAE7qWi?usp=sharing)
 
 ## Running the project
 
@@ -98,9 +98,7 @@ All members: photographing and measuring the classroom, testing the combined pro
 
 | File | Source |
 |---|---|
-| `textures/ruangan/lantai-foto.jpg`, `panel-kayu-foto.jpg`, `meja-foto.jpg`, `pohon-foto.jpg` | Our own photos of room IF-105 |
-| `textures/meja/putih.jpg` | [fill in: made by us / source + link] |
-| `textures/kursi/*` | [fill in: our own photo / made by us / source + link] |
+| `textures/ruangan/*`, `textures/meja/*`, `textures/kursi/*` | Our own photos of room IF-105 (cropped, color-adjusted and made tileable; the chair bump map is generated from the seat photo) |
 | `slides/slide1.jpg` – `slide5.jpg` | Slides 1–5 of the Computer Graphics Final Project announcement from the lecturer (CG_FP_Announcement) |
 
 Libraries: [three.js](https://threejs.org) (MIT License), [Vite](https://vitejs.dev) (MIT License).
